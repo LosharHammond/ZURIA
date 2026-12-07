@@ -52,9 +52,9 @@ const STATUS_DOT: Record<ServiceStatus, string> = {
 };
 
 const STATUS_TEXT: Record<ServiceStatus, string> = {
-  operational: "text-emerald-400",
-  degraded:    "text-amber-400",
-  offline:     "text-red-400",
+  operational: "text-emerald-700",
+  degraded:    "text-amber-800",
+  offline:     "text-red-700",
   unknown:     "text-muted-foreground",
 };
 
@@ -62,7 +62,7 @@ const STATUS_BG: Record<ServiceStatus, string> = {
   operational: "bg-emerald-500/10 border-emerald-500/20",
   degraded:    "bg-amber-500/10 border-amber-500/20",
   offline:     "bg-red-500/10 border-red-500/20",
-  unknown:     "bg-white/[0.03] border-white/[0.06]",
+  unknown:     "bg-muted/60 border-border",
 };
 
 const SERVICE_ICONS: Record<string, React.ElementType> = {
@@ -152,7 +152,7 @@ function ServiceCard({ service }: { service: ServiceHealth }) {
       )}
 
       {service.failureReason && !isUnconfigured && (
-        <p className="text-xs text-red-400 break-words">{service.failureReason}</p>
+        <p className="text-xs text-red-700 break-words">{service.failureReason}</p>
       )}
       {isUnconfigured && (
         <p className="text-xs text-muted-foreground break-words">{service.failureReason}</p>
@@ -165,11 +165,11 @@ function ServiceCard({ service }: { service: ServiceHealth }) {
 
 function ApiKeyBadge({ keyStatus }: { keyStatus: ApiKeyStatus }) {
   return (
-    <div className="flex items-center justify-between py-2.5 border-b border-white/[0.06] last:border-0">
+    <div className="flex items-center justify-between py-2.5 border-b border-border last:border-0">
       <div className="flex items-center gap-2.5">
         {keyStatus.configured
-          ? <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
-          : <ShieldX className="h-4 w-4 text-red-400 shrink-0" />}
+          ? <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0" />
+          : <ShieldX className="h-4 w-4 text-red-700 shrink-0" />}
         <div>
           <p className="text-sm font-medium">{keyStatus.label}</p>
           <p className="text-xs text-muted-foreground font-mono">{keyStatus.key}</p>
@@ -178,13 +178,13 @@ function ApiKeyBadge({ keyStatus }: { keyStatus: ApiKeyStatus }) {
       <div className="text-right shrink-0 ml-3">
         {keyStatus.configured ? (
           <div className="space-y-0.5">
-            <span className="text-xs font-bold text-emerald-400">Configured</span>
+            <span className="text-xs font-bold text-emerald-700">Configured</span>
             {keyStatus.masked && (
               <p className="text-xs text-muted-foreground font-mono">{keyStatus.masked}</p>
             )}
           </div>
         ) : (
-          <span className="text-xs font-bold text-red-400">Missing</span>
+          <span className="text-xs font-bold text-red-700">Missing</span>
         )}
       </div>
     </div>
@@ -275,7 +275,7 @@ export default function AIMonitoringPage() {
             variant="outline"
             size="sm"
             onClick={() => setAutoRefresh((v) => !v)}
-            className={autoRefresh ? "border-emerald-500/40 text-emerald-400" : ""}
+            className={autoRefresh ? "border-emerald-500/40 text-emerald-700" : ""}
           >
             {autoRefresh ? <Wifi className="mr-2 h-4 w-4" /> : <WifiOff className="mr-2 h-4 w-4" />}
             {autoRefresh ? "Auto" : "Paused"}
@@ -297,9 +297,9 @@ export default function AIMonitoringPage() {
         <div className="flex items-center gap-4">
           <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${STATUS_BG[overall]}`}>
             {overall === "operational"
-              ? <CheckCircle className="h-7 w-7 text-emerald-400" />
+              ? <CheckCircle className="h-7 w-7 text-emerald-700" />
               : overall === "degraded"
-              ? <AlertTriangle className="h-7 w-7 text-amber-400" />
+              ? <AlertTriangle className="h-7 w-7 text-amber-800" />
               : <WifiOff className="h-7 w-7 text-muted-foreground" />}
           </div>
           <div className="flex-1">
@@ -324,7 +324,7 @@ export default function AIMonitoringPage() {
                 <p className="text-xs text-muted-foreground">Services up</p>
               </div>
               <div>
-                <p className={`text-xl font-black ${configuredKeyCount === totalKeyCount ? "text-emerald-400" : "text-amber-400"}`}>
+                <p className={`text-xl font-black ${configuredKeyCount === totalKeyCount ? "text-emerald-700" : "text-amber-800"}`}>
                   {configuredKeyCount}/{totalKeyCount}
                 </p>
                 <p className="text-xs text-muted-foreground">Keys set</p>
@@ -342,7 +342,7 @@ export default function AIMonitoringPage() {
       {loading && !report ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {SERVICE_ORDER.map((name) => (
-            <div key={name} className="h-28 animate-pulse rounded-2xl bg-white/[0.04]" />
+            <div key={name} className="h-28 animate-pulse rounded-2xl bg-muted/60" />
           ))}
         </div>
       ) : (
@@ -361,8 +361,8 @@ export default function AIMonitoringPage() {
             API Keys & Environment
             <span className={`ml-auto text-xs font-semibold px-2 py-0.5 rounded-full ${
               configuredKeyCount === totalKeyCount
-                ? "bg-emerald-500/15 text-emerald-400"
-                : "bg-amber-500/15 text-amber-400"
+                ? "bg-emerald-500/15 text-emerald-700"
+                : "bg-amber-500/15 text-amber-800"
             }`}>
               {configuredKeyCount}/{totalKeyCount} configured
             </span>
@@ -383,29 +383,29 @@ export default function AIMonitoringPage() {
             AI Provider Health
           </h2>
           <div className="grid gap-4 sm:grid-cols-4">
-            <div className="rounded-xl bg-white/[0.03] p-3 space-y-1">
+            <div className="rounded-xl bg-muted/60 p-3 space-y-1">
               <p className="text-xs text-muted-foreground">Groq</p>
               <div className="flex items-center gap-2">
-                <span className={`h-2 w-2 rounded-full ${report.aiHealth.groqAvailable ? "bg-emerald-400" : "bg-white/20"}`} />
-                <p className={`text-sm font-bold ${report.aiHealth.groqAvailable ? "text-emerald-400" : "text-muted-foreground"}`}>
+                <span className={`h-2 w-2 rounded-full ${report.aiHealth.groqAvailable ? "bg-emerald-400" : "bg-muted"}`} />
+                <p className={`text-sm font-bold ${report.aiHealth.groqAvailable ? "text-emerald-700" : "text-muted-foreground"}`}>
                   {report.aiHealth.groqAvailable ? "Online" : "Not set"}
                 </p>
               </div>
             </div>
-            <div className="rounded-xl bg-white/[0.03] p-3 space-y-1">
+            <div className="rounded-xl bg-muted/60 p-3 space-y-1">
               <p className="text-xs text-muted-foreground">OpenAI</p>
               <div className="flex items-center gap-2">
-                <span className={`h-2 w-2 rounded-full ${report.aiHealth.openaiAvailable ? "bg-emerald-400" : "bg-white/20"}`} />
-                <p className={`text-sm font-bold ${report.aiHealth.openaiAvailable ? "text-emerald-400" : "text-muted-foreground"}`}>
+                <span className={`h-2 w-2 rounded-full ${report.aiHealth.openaiAvailable ? "bg-emerald-400" : "bg-muted"}`} />
+                <p className={`text-sm font-bold ${report.aiHealth.openaiAvailable ? "text-emerald-700" : "text-muted-foreground"}`}>
                   {report.aiHealth.openaiAvailable ? "Online" : "Not set"}
                 </p>
               </div>
             </div>
-            <div className="rounded-xl bg-white/[0.03] p-3 space-y-1">
+            <div className="rounded-xl bg-muted/60 p-3 space-y-1">
               <p className="text-xs text-muted-foreground">Avg Latency</p>
               <p className="text-sm font-bold">{fmtLatency(report.aiHealth.avgLatencyMs)}</p>
             </div>
-            <div className="rounded-xl bg-white/[0.03] p-3 space-y-1">
+            <div className="rounded-xl bg-muted/60 p-3 space-y-1">
               <p className="text-xs text-muted-foreground">Last Model</p>
               <p className="text-sm font-bold font-mono truncate">
                 {report.aiHealth.lastModel ?? "—"}
@@ -423,20 +423,20 @@ export default function AIMonitoringPage() {
             Parser Health <span className="text-muted-foreground font-normal text-xs">(last 100 entries)</span>
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl bg-white/[0.03] p-3 space-y-1">
+            <div className="rounded-xl bg-muted/60 p-3 space-y-1">
               <p className="text-xs text-muted-foreground">Avg Confidence</p>
               <p className={`text-lg font-black ${
-                report.parserHealth.avgConfidence >= 0.9 ? "text-emerald-400" :
-                report.parserHealth.avgConfidence >= 0.6 ? "text-amber-400" : "text-red-400"
+                report.parserHealth.avgConfidence >= 0.9 ? "text-emerald-700" :
+                report.parserHealth.avgConfidence >= 0.6 ? "text-amber-800" : "text-red-700"
               }`}>
                 {Math.round(report.parserHealth.avgConfidence * 100)}%
               </p>
             </div>
-            <div className="rounded-xl bg-white/[0.03] p-3 space-y-1">
+            <div className="rounded-xl bg-muted/60 p-3 space-y-1">
               <p className="text-xs text-muted-foreground">Failure Rate</p>
               <p className={`text-lg font-black ${
-                report.parserHealth.failureRate < 0.1 ? "text-emerald-400" :
-                report.parserHealth.failureRate < 0.3 ? "text-amber-400" : "text-red-400"
+                report.parserHealth.failureRate < 0.1 ? "text-emerald-700" :
+                report.parserHealth.failureRate < 0.3 ? "text-amber-800" : "text-red-700"
               }`}>
                 {Math.round(report.parserHealth.failureRate * 100)}%
               </p>

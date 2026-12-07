@@ -16,10 +16,10 @@ interface MetricCardProps {
 
 const variantStyles = {
   default:  { icon: "bg-primary/15 text-primary",       value: "" },
-  positive: { icon: "bg-emerald-500/15 text-emerald-400", value: "text-emerald-400" },
-  negative: { icon: "bg-rose-500/15 text-rose-400",      value: "text-rose-400" },
-  warning:  { icon: "bg-amber-500/15 text-amber-400",   value: "text-amber-400" },
-  neutral:  { icon: "bg-sky-500/15 text-sky-400",       value: "text-sky-400" },
+  positive: { icon: "bg-emerald-500/15 text-emerald-700", value: "text-emerald-700" },
+  negative: { icon: "bg-rose-500/15 text-rose-700",      value: "text-rose-700" },
+  warning:  { icon: "bg-amber-500/15 text-amber-800",   value: "text-amber-800" },
+  neutral:  { icon: "bg-sky-500/15 text-sky-700",       value: "text-sky-700" },
 };
 
 /**

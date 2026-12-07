@@ -131,7 +131,7 @@ export function PhoneLoginForm() {
       </p>
 
       {!firebaseReady && (
-        <p className="mt-4 rounded-2xl bg-amber-500/10 p-3 text-sm text-amber-400">
+        <p className="mt-4 rounded-2xl bg-amber-500/10 p-3 text-sm text-amber-800">
           Add Firebase credentials in .env.local to enable sign-in.
         </p>
       )}
@@ -172,9 +172,9 @@ export function PhoneLoginForm() {
 
           {/* ── Create Account CTA ──────────────────────────────────────── */}
           <div className="relative flex items-center py-1">
-            <div className="flex-1 border-t border-white/10" />
+            <div className="flex-1 border-t border-border" />
             <span className="mx-3 text-xs text-muted-foreground">or</span>
-            <div className="flex-1 border-t border-white/10" />
+            <div className="flex-1 border-t border-border" />
           </div>
           <Button
             type="button"
@@ -191,7 +191,7 @@ export function PhoneLoginForm() {
       {/* ── Step 2: 4-digit PIN ──────────────────────────────────────────── */}
       {step === "enter_pin" && (
         <form className="mt-6 space-y-4" onSubmit={handlePin}>
-          <div className="rounded-xl bg-white/[0.04] px-4 py-3">
+          <div className="rounded-xl bg-muted/60 px-4 py-3">
             <p className="text-xs text-muted-foreground">Signing in as</p>
             <p className="font-bold text-primary">{phone}</p>
           </div>
@@ -232,7 +232,7 @@ export function PhoneLoginForm() {
         </form>
       )}
 
-      <div className="mt-6 flex items-start gap-2 rounded-xl bg-white/[0.03] px-3 py-3">
+      <div className="mt-6 flex items-start gap-2 rounded-xl bg-muted/60 px-3 py-3">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         <p className="text-xs text-muted-foreground leading-5">
           Your 4-digit PIN protects your business data on the web, WhatsApp, and Telegram.

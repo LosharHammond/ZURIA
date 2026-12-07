@@ -74,7 +74,7 @@ export default function AuthError({ error, reset }: { error: Error & { digest?: 
         </button>
         <Link
           href="/"
-          className="flex items-center gap-2 rounded-2xl border border-white/10 px-5 py-3 text-sm font-bold transition hover:bg-white/5 active:scale-95"
+          className="flex items-center gap-2 rounded-2xl border border-border px-5 py-3 text-sm font-bold transition hover:bg-muted active:scale-95"
         >
           Go home
         </Link>
@@ -82,7 +82,7 @@ export default function AuthError({ error, reset }: { error: Error & { digest?: 
           href={SUPPORT_WA}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-2 rounded-2xl border border-white/10 px-5 py-3 text-sm font-bold transition hover:bg-white/5 active:scale-95"
+          className="flex items-center gap-2 rounded-2xl border border-border px-5 py-3 text-sm font-bold transition hover:bg-muted active:scale-95"
         >
           <MessageCircle className="h-4 w-4" /> Get help
         </a>

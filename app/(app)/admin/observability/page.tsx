@@ -57,10 +57,10 @@ interface ObservabilityData {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const LEVEL_STYLES: Record<LogLevel, string> = {
-  debug: "text-muted-foreground bg-white/[0.03] border-white/[0.06]",
-  info:  "text-blue-400 bg-blue-500/5 border-blue-500/20",
-  warn:  "text-amber-400 bg-amber-500/5 border-amber-500/20",
-  error: "text-red-400 bg-red-500/5 border-red-500/20",
+  debug: "text-muted-foreground bg-muted/60 border-border",
+  info:  "text-blue-700 bg-blue-500/5 border-blue-500/20",
+  warn:  "text-amber-800 bg-amber-500/5 border-amber-500/20",
+  error: "text-red-700 bg-red-500/5 border-red-500/20",
 };
 
 const LEVEL_DOT: Record<LogLevel, string> = {
@@ -95,7 +95,7 @@ function LogRow({ entry, expanded, onToggle }: {
 
   return (
     <div
-      className={`rounded-xl border px-3 py-2 cursor-pointer transition-colors hover:bg-white/[0.02] ${styles}`}
+      className={`rounded-xl border px-3 py-2 cursor-pointer transition-colors hover:bg-muted ${styles}`}
       onClick={onToggle}
     >
       <div className="flex items-center gap-2">
@@ -109,7 +109,7 @@ function LogRow({ entry, expanded, onToggle }: {
         </span>
       </div>
       {expanded && entry.data && (
-        <pre className="mt-2 text-[10px] font-mono text-muted-foreground bg-white/[0.03] rounded-lg p-2 overflow-x-auto whitespace-pre-wrap break-all">
+        <pre className="mt-2 text-[10px] font-mono text-muted-foreground bg-muted/60 rounded-lg p-2 overflow-x-auto whitespace-pre-wrap break-all">
           {JSON.stringify(entry.data, null, 2)}
         </pre>
       )}
@@ -203,7 +203,7 @@ export default function ObservabilityPage() {
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setAutoRefresh((v) => !v)}
-            className={autoRefresh ? "border-emerald-500/40 text-emerald-400" : ""}>
+            className={autoRefresh ? "border-emerald-500/40 text-emerald-700" : ""}>
             {autoRefresh ? <Wifi className="mr-2 h-4 w-4" /> : <WifiOff className="mr-2 h-4 w-4" />}
             {autoRefresh ? "Live" : "Paused"}
           </Button>
@@ -218,7 +218,7 @@ export default function ObservabilityPage() {
       {obsData && Object.keys(obsData.errorsByModule).length > 0 && (
         <GlassCard>
           <h2 className="mb-4 font-bold text-sm flex items-center gap-2">
-            <XCircle className="h-4 w-4 text-red-400" />
+            <XCircle className="h-4 w-4 text-red-700" />
             Errors by Module
           </h2>
           <div className="flex flex-wrap gap-2">
@@ -230,8 +230,8 @@ export default function ObservabilityPage() {
                   onClick={() => setModuleFilter(moduleFilter === mod ? "all" : mod)}
                   className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                     moduleFilter === mod
-                      ? "bg-red-500/20 text-red-400 border border-red-500/30"
-                      : "bg-white/[0.04] text-muted-foreground border border-white/[0.08] hover:bg-white/[0.08]"
+                      ? "bg-red-500/20 text-red-700 border border-red-500/30"
+                      : "bg-muted/60 text-muted-foreground border border-border hover:bg-muted"
                   }`}
                 >
                   {mod} <span className="font-black">{count}</span>
@@ -253,7 +253,7 @@ export default function ObservabilityPage() {
               const d = ai[period];
               const label = period === "today" ? "Today" : period === "thisWeek" ? "This Week" : "This Month";
               return (
-                <div key={period} className="rounded-xl bg-white/[0.03] p-3 space-y-1">
+                <div key={period} className="rounded-xl bg-muted/60 p-3 space-y-1">
                   <p className="text-xs text-muted-foreground">{label}</p>
                   <p className="text-lg font-black">{fmtUSD(d.totalUSD)}</p>
                   <p className="text-[10px] text-muted-foreground">{d.callCount} calls</p>
@@ -265,7 +265,7 @@ export default function ObservabilityPage() {
             <div className="mt-4 flex flex-wrap gap-2">
               {Object.entries(ai.byModel).map(([model, stats]) => (
                 <div key={model}
-                  className="rounded-xl bg-white/[0.03] border border-white/[0.06] px-3 py-2 text-xs">
+                  className="rounded-xl bg-muted/60 border border-border px-3 py-2 text-xs">
                   <span className="font-mono text-muted-foreground">{model}</span>
                   <span className="ml-2 font-bold">{fmtUSD(stats.totalUSD)}</span>
                   <span className="ml-1 text-[10px] text-muted-foreground">({stats.callCount})</span>
@@ -282,7 +282,7 @@ export default function ObservabilityPage() {
           {obsData.queueFailures.length > 0 && (
             <GlassCard>
               <h2 className="mb-3 font-bold text-sm flex items-center gap-2">
-                <Activity className="h-4 w-4 text-red-400" />
+                <Activity className="h-4 w-4 text-red-700" />
                 Queue Failures ({obsData.queueFailures.length})
               </h2>
               <div className="space-y-2">
@@ -290,7 +290,7 @@ export default function ObservabilityPage() {
                   <div key={qf.id}
                     className="rounded-xl bg-red-500/5 border border-red-500/15 px-3 py-2">
                     <p className="text-xs font-semibold">{qf.jobType}</p>
-                    <p className="text-[10px] text-red-400 truncate">{qf.error}</p>
+                    <p className="text-[10px] text-red-700 truncate">{qf.error}</p>
                     <p className="text-[10px] text-muted-foreground">{fmtTime(qf.failedAt)}</p>
                   </div>
                 ))}
@@ -300,7 +300,7 @@ export default function ObservabilityPage() {
           {obsData.webhookFailures.length > 0 && (
             <GlassCard>
               <h2 className="mb-3 font-bold text-sm flex items-center gap-2">
-                <Server className="h-4 w-4 text-red-400" />
+                <Server className="h-4 w-4 text-red-700" />
                 Webhook Failures ({obsData.webhookFailures.length})
               </h2>
               <div className="space-y-2">
@@ -308,7 +308,7 @@ export default function ObservabilityPage() {
                   <div key={wf.id}
                     className="rounded-xl bg-red-500/5 border border-red-500/15 px-3 py-2">
                     <p className="text-xs font-semibold">{wf.eventType}</p>
-                    <p className="text-[10px] text-red-400 truncate">{wf.lastError}</p>
+                    <p className="text-[10px] text-red-700 truncate">{wf.lastError}</p>
                     <p className="text-[10px] text-muted-foreground">
                       {wf.attempts} attempts · {fmtTime(wf.receivedAt)}
                     </p>
@@ -324,7 +324,7 @@ export default function ObservabilityPage() {
       <GlassCard>
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-bold text-sm flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-400" />
+            <AlertTriangle className="h-4 w-4 text-amber-800" />
             Log Explorer ({filteredLogs.length})
           </h2>
           <div className="flex items-center gap-2">
@@ -336,7 +336,7 @@ export default function ObservabilityPage() {
                 className={`rounded-full px-2.5 py-1 text-[10px] font-semibold transition-colors ${
                   levelFilter === lvl
                     ? "bg-primary/20 text-primary border border-primary/30"
-                    : "bg-white/[0.04] text-muted-foreground border border-white/[0.08] hover:bg-white/[0.08]"
+                    : "bg-muted/60 text-muted-foreground border border-border hover:bg-muted"
                 }`}
               >
                 {lvl}
@@ -345,7 +345,7 @@ export default function ObservabilityPage() {
             {moduleFilter !== "all" && (
               <button
                 onClick={() => setModuleFilter("all")}
-                className="rounded-full px-2 py-1 text-[10px] bg-white/[0.04] text-muted-foreground border border-white/[0.08] hover:bg-white/[0.08]"
+                className="rounded-full px-2 py-1 text-[10px] bg-muted/60 text-muted-foreground border border-border hover:bg-muted"
               >
                 ✕ {moduleFilter}
               </button>
@@ -356,7 +356,7 @@ export default function ObservabilityPage() {
         {loading && !obsData ? (
           <div className="space-y-2">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="h-10 animate-pulse rounded-xl bg-white/[0.04]" />
+              <div key={i} className="h-10 animate-pulse rounded-xl bg-muted/60" />
             ))}
           </div>
         ) : filteredLogs.length === 0 ? (

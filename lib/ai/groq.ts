@@ -169,3 +169,85 @@ export async function groqGenerate(
 
   return null;
 }
+
+// ─── Structured output (strict JSON schema) ──────────────────────────────────
+
+export type GroqFailure = "not_configured" | "rate_limited" | "unavailable" | "invalid_output";
+
+export type GroqStructuredResult =
+  | { ok: true; json: unknown; model: string; inputTokens: number; outputTokens: number; latencyMs: number }
+  | { ok: false; reason: GroqFailure };
+
+export interface GroqStructuredOptions {
+  model: "fast" | "advanced";
+  systemPrompt: string;
+  schemaName: string;
+  schema: Record<string, unknown>;
+  /** Per-attempt timeout. */
+  timeoutMs?: number;
+  /** Total time budget across attempts (webhooks must answer quickly). */
+  deadlineMs?: number;
+  maxAttempts?: 1 | 2 | 3;
+  maxTokens?: number;
+}
+
+/**
+ * Ask a Groq model for output that must match a JSON schema. Uses strict
+ * structured outputs, supported on Groq for openai/gpt-oss-20b and
+ * openai/gpt-oss-120b. Retries only transient failures (timeouts, 5xx,
+ * empty/invalid output) within a bounded deadline; quota and auth errors
+ * fail immediately. Never throws and never logs prompts or keys.
+ */
+export async function groqStructured(prompt: string, options: GroqStructuredOptions): Promise<GroqStructuredResult> {
+  if (!isGroqAvailable()) return { ok: false, reason: "not_configured" };
+  const modelString = resolveModelString(options.model);
+  const maxAttempts = options.maxAttempts ?? 2;
+  const timeoutMs = options.timeoutMs ?? 9_000;
+  const deadline = Date.now() + (options.deadlineMs ?? 14_000);
+  let last: GroqFailure = "unavailable";
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const remaining = deadline - Date.now();
+    if (remaining < 1_500) break;
+    const startMs = Date.now();
+    try {
+      const completion = await getGroqClient().chat.completions.create(
+        {
+          model: modelString,
+          max_completion_tokens: Math.max(options.maxTokens ?? 1800, 1024),
+          ...(modelString.startsWith("openai/gpt-oss-") ? { reasoning_effort: "low" as const, include_reasoning: false } : {}),
+          temperature: 0.1,
+          messages: [
+            { role: "system", content: options.systemPrompt },
+            { role: "user", content: prompt },
+          ],
+          response_format: {
+            type: "json_schema" as const,
+            json_schema: { name: options.schemaName, schema: options.schema, strict: true },
+          },
+        },
+        { signal: AbortSignal.timeout(Math.min(timeoutMs, remaining)) },
+      );
+      const text = completion.choices[0]?.message?.content?.trim() ?? "";
+      try {
+        return {
+          ok: true, json: JSON.parse(text), model: modelString,
+          inputTokens: completion.usage?.prompt_tokens ?? 0,
+          outputTokens: completion.usage?.completion_tokens ?? 0,
+          latencyMs: Date.now() - startMs,
+        };
+      } catch {
+        last = "invalid_output";
+      }
+    } catch (err: unknown) {
+      const status = typeof err === "object" && err !== null && "status" in err ? Number(err.status) : undefined;
+      logger.warn("Groq structured completion failed", { attempt: attempt + 1, latencyMs: Date.now() - startMs, status });
+      if (status === 429) return { ok: false, reason: "rate_limited" };
+      if (status === 401 || status === 403) return { ok: false, reason: "not_configured" };
+      if (status && status >= 400 && status < 500 && status !== 408) return { ok: false, reason: "invalid_output" };
+      last = "unavailable";
+    }
+    if (attempt < maxAttempts - 1) await sleep(250 * (attempt + 1));
+  }
+  return { ok: false, reason: last };
+}

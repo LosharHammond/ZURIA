@@ -6,7 +6,7 @@
 # What it installs:
 #   .git/hooks/pre-commit  — project-wide guard (TS + ESLint + all tests)
 #                            + Production Checklist reminder
-#   .git/hooks/pre-push    — full behavioral suite (1000+ cases)
+#   .git/hooks/pre-push    — full test suite
 #                            + automated checklist gates (logs + silent catch)
 
 $ErrorActionPreference = "Stop"
@@ -86,17 +86,17 @@ echo ""
 $preCommitPath = Join-Path $hooksDir "pre-commit"
 [System.IO.File]::WriteAllText($preCommitPath, $preCommit, [System.Text.UTF8Encoding]::new($false))
 
-# ── pre-push: behavioral suite + checklist gates ──────────────────────────────
+# ── pre-push: test suite + checklist gates ──────────────────────────────
 $prePush = @'
 #!/usr/bin/env bash
-# ZURIA pre-push: full behavioral regression suite + checklist gates
+# ZURIA pre-push: full test suite + checklist gates
 set -e
 cd "$(git rev-parse --show-toplevel)"
 
 echo ""
 echo "+---------------------------------------------------------------+"
 echo "|  ZURIA Pre-Push -- Full Regression + Checklist Gates         |"
-echo "|  Running: 1000+ behavioral tests + logs + silent catch scan  |"
+echo "|  Running: all tests + logs + silent catch scan             |"
 echo "+---------------------------------------------------------------+"
 
 if [ "${SKIP_REGRESSION:-0}" = "1" ]; then
@@ -104,7 +104,7 @@ if [ "${SKIP_REGRESSION:-0}" = "1" ]; then
   exit 0
 fi
 
-npx jest 16-behavioral-regression --no-coverage 2>&1
+npx jest --no-coverage 2>&1
 JEST_STATUS=$?
 
 if [ $JEST_STATUS -ne 0 ]; then
@@ -131,7 +131,7 @@ if [ $LOGS_STATUS -ne 0 ] || [ $CATCH_STATUS -ne 0 ]; then
   exit 1
 fi
 
-echo "PASSED: All behavioral tests + checklist gates. Pushing ..."
+echo "PASSED: All tests + checklist gates. Pushing ..."
 echo ""
 echo "  Remember to run before merging:"
 echo "    npm run checklist:build   -- Gate 10: Production build"
@@ -144,7 +144,7 @@ $prePushPath = Join-Path $hooksDir "pre-push"
 Write-Host ""
 Write-Host "Hooks installed:" -ForegroundColor Green
 Write-Host "  pre-commit  -> project-wide guard + Production Checklist reminder"
-Write-Host "  pre-push    -> 1000+ behavioral tests + automated checklist gates"
+Write-Host "  pre-push    -> all tests + automated checklist gates"
 Write-Host ""
 Write-Host "  Production Checklist: see PRODUCTION_CHECKLIST.md"
 Write-Host "  Full automated check: npm run checklist"

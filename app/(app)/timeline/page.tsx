@@ -18,6 +18,7 @@ import {
 } from "@/components/dashboard/business-timeline";
 import { Button } from "@/components/ui/button";
 import { useAppStore } from "@/stores/app-store";
+import { useAuth } from "@/providers/auth-provider";
 import type { TimelineEvent } from "@/lib/timeline";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +42,7 @@ const FILTER_TYPES: Record<FilterTab, string[]> = {
 
 export default function TimelinePage() {
   const business = useAppStore((s) => s.business);
-  const user     = useAppStore((s) => s.user);
+  const { firebaseUser } = useAuth();
 
   const [events, setEvents]   = useState<TimelineEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,8 +55,11 @@ export default function TimelinePage() {
     setLoading(true);
     setError(null);
     try {
+      const token = await firebaseUser?.getIdToken();
+      if (!token) throw new Error("Not signed in");
       const res = await fetch(
         `/api/intelligence/timeline?businessId=${business.id}&days=${days}`,
+        { headers: { Authorization: `Bearer ${token}` } },
       );
       if (!res.ok) throw new Error(await res.text());
       const data: TimelineEvent[] = await res.json();
@@ -66,7 +70,7 @@ export default function TimelinePage() {
     } finally {
       setLoading(false);
     }
-  }, [business?.id, days]);
+  }, [business?.id, days, firebaseUser]);
 
   useEffect(() => {
     void fetchTimeline();
@@ -112,7 +116,7 @@ export default function TimelinePage() {
               "flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors",
               tab === t.key
                 ? "bg-primary text-primary-foreground"
-                : "bg-white/[0.04] text-muted-foreground hover:bg-white/[0.08] hover:text-foreground",
+                : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
             <span>{t.emoji}</span>
@@ -142,7 +146,7 @@ export default function TimelinePage() {
               "rounded-lg px-2 py-1 transition-colors",
               days === d
                 ? "bg-primary/15 text-primary font-semibold"
-                : "hover:bg-white/[0.05]",
+                : "hover:bg-muted",
             )}
           >
             {d}d
@@ -154,7 +158,7 @@ export default function TimelinePage() {
       {loading ? (
         <BusinessTimelineSkeleton />
       ) : error ? (
-        <div className="rounded-2xl bg-rose-500/10 p-4 text-sm text-rose-400">
+        <div className="rounded-2xl bg-rose-500/10 p-4 text-sm text-rose-700">
           {error}
         </div>
       ) : (

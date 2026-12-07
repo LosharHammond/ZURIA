@@ -1,39 +1,99 @@
+/**
+ * POST /api/transactions/entry — the website's record flow.
+ *
+ *   mode "review": Groq interprets the draft; deterministic review returns
+ *                  actions and any questions. Never writes ledger records.
+ *   mode "save":   re-reviews the proposal and commits it atomically with an
+ *                  idempotency key (requestId) — retries apply once.
+ *   mode "undo":   reverses saved transactions atomically (records kept).
+ *
+ * Every mode requires a Firebase ID token whose uid is the business's
+ * `ownerId` (see types/domain.ts and the register route).
+ */
+
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { verifyIdToken, getAdminDb } from "@/lib/firebase/admin";
 import { collections } from "@/lib/firebase/collections";
 import { rateLimit } from "@/lib/rate-limit";
-import { entryPlanSchema } from "@/lib/transactions/entry-plan";
-import { interpretEntry } from "@/lib/transactions/interpret-entry";
-import { EntryError, saveEntry } from "@/lib/transactions/save-entry";
+import { LedgerError } from "@/lib/ledger/core";
+import { previewEntry } from "@/lib/ledger/firestore";
+import { planSchema, toLedgerActions } from "@/lib/transactions/entry-plan";
+import { interpretMessage } from "@/lib/transactions/interpret-entry";
+import { saveReviewedEntry, undoEntries } from "@/lib/transactions/save-entry";
+import { createLogger } from "@/lib/observability/logger";
+import type { Business } from "@/types/domain";
 
+const logger = createLogger("api:transactions-entry");
+
+const businessId = z.string().min(1).max(120).regex(/^[^/]+$/);
+const draft = z.string().trim().min(1).max(2000).refine((t) => t.split("\n").every((line) => line.length <= 500), "Each line must be 500 characters or fewer");
 const requestSchema = z.discriminatedUnion("mode", [
-  z.object({ mode: z.literal("review"), businessId: z.string().min(1).max(120).regex(/^[^/]+$/), text: z.string().trim().min(1).max(500) }),
-  z.object({ mode: z.literal("save"), businessId: z.string().min(1).max(120).regex(/^[^/]+$/), text: z.string().trim().min(1).max(500), requestId: z.string().uuid(), plan: entryPlanSchema }),
+  z.object({ mode: z.literal("review"), businessId, text: draft, questions: z.array(z.string().max(240)).max(10).optional() }),
+  z.object({ mode: z.literal("save"), businessId, text: draft, requestId: z.string().uuid(), plan: planSchema }),
+  z.object({ mode: z.literal("undo"), businessId, requestId: z.string().uuid(), transactionIds: z.array(z.string().min(1).max(200)).min(1).max(20) }),
 ]);
+
+const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 export async function POST(req: Request) {
   const decoded = await verifyIdToken(req.headers.get("Authorization"));
-  if (!decoded) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
-  if (!rateLimit(`entry:${decoded.uid}`, 20, 60_000).allowed) return NextResponse.json({ error: "Please wait a moment before trying again. Nothing was saved." }, { status: 429 });
+  if (!decoded) return json({ error: "Please sign in again." }, 401);
+  if (!rateLimit(`entry:${decoded.uid}`, 30, 60_000).allowed) return json({ error: "Please wait a moment before trying again. Nothing was saved." }, 429);
+
   let body: z.infer<typeof requestSchema>;
   try {
     const raw = await req.text();
-    if (raw.length > 20_000) throw new Error("Too large");
+    if (raw.length > 40_000) throw new Error("Too large");
     body = requestSchema.parse(JSON.parse(raw));
-  } catch { return NextResponse.json({ error: "Please check your entry and review it again." }, { status: 400 }); }
+  } catch {
+    return json({ error: "Please check your entry and review it again." }, 400);
+  }
+
   try {
     const business = await getAdminDb().collection(collections.businesses).doc(body.businessId).get();
-    if (!business.exists || business.data()?.ownerId !== decoded.uid) return NextResponse.json({ error: "Business not found." }, { status: 403 });
-    if (body.mode === "review") {
-      const plan = await interpretEntry(body.text);
-      return NextResponse.json({ plan }, { headers: { "Cache-Control": "no-store" } });
+    if (!business.exists || (business.data() as Partial<Business>).ownerId !== decoded.uid) {
+      return json({ error: "This business is not available for your account." }, 403);
     }
-    const result = await saveEntry({ ...body, uid: decoded.uid });
-    return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
+
+    if (body.mode === "review") {
+      const result = await interpretMessage({ text: body.text, pendingQuestions: body.questions, userId: decoded.uid });
+      if (!result.ok) return json({ error: result.message, reason: result.reason }, 503);
+      if (!result.review) {
+        return json({
+          plan: result.plan, review: null,
+          message: "This box records sales, stock, expenses, debts and loans. For reports, open Reports or Records.",
+        });
+      }
+      const review = result.review;
+      let notes: string[] = [];
+      if (review.ready) {
+        const check = await previewEntry({ uid: decoded.uid, businessId: body.businessId, actions: toLedgerActions(review), channel: "web" });
+        if (!check.ok) {
+          review.ready = false;
+          review.questions = [...review.questions, { action: null, field: "stock", text: check.message }];
+        } else if (check.untrackedProducts.length) {
+          notes = [`Stock isn't tracked for ${check.untrackedProducts.join(", ")}, so it won't change.`];
+        }
+      }
+      return json({ plan: result.plan, review, notes });
+    }
+
+    if (body.mode === "save") {
+      const result = await saveReviewedEntry({ uid: decoded.uid, businessId: body.businessId, requestId: body.requestId, text: body.text, plan: body.plan });
+      return json(result);
+    }
+
+    const result = await undoEntries({ uid: decoded.uid, businessId: body.businessId, requestId: body.requestId, transactionIds: body.transactionIds });
+    return json(result);
   } catch (error) {
-    if (error instanceof EntryError) return NextResponse.json({ error: error.message }, { status: 400 });
-    if (body.mode === "review") return NextResponse.json({ error: "Couldn't review that entry. Please try again. Nothing was saved." }, { status: 503 });
-    return NextResponse.json({ error: "Couldn't confirm the save. Retry this entry to check it safely." }, { status: 503 });
+    if (error instanceof LedgerError) {
+      const status = error.code === "not_owner" ? 403 : error.code === "not_found" ? 404 : 409;
+      return json({ error: error.message, code: error.code }, status);
+    }
+    logger.error("entry request failed", { mode: body.mode, err: error instanceof Error ? error.name : "unknown" });
+    if (body.mode === "review") return json({ error: "Couldn't review that entry. Please try again. Nothing was saved." }, 503);
+    if (body.mode === "save") return json({ error: "Couldn't confirm the save. Press save again to check safely — it won't be saved twice." }, 503);
+    return json({ error: "Couldn't confirm the undo. Try again — it won't be undone twice." }, 503);
   }
 }

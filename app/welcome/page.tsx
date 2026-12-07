@@ -41,7 +41,7 @@ export default function WelcomePage() {
           rel="noopener noreferrer"
           className="mt-8 w-full max-w-xs"
         >
-          <Button className="w-full gap-3 rounded-2xl bg-[#25D366] py-6 text-base font-bold text-white hover:bg-[#1ebe5d]">
+          <Button className="w-full gap-3 rounded-2xl bg-[#25D366] py-6 text-base font-bold text-foreground hover:bg-[#1ebe5d]">
             <MessageCircle className="h-6 w-6" />
             Open WhatsApp &amp; Start
           </Button>
@@ -57,7 +57,7 @@ export default function WelcomePage() {
       </p>
 
       {/* Step hints */}
-      <div className="mt-8 w-full max-w-xs space-y-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-left">
+      <div className="mt-8 w-full max-w-xs space-y-3 rounded-2xl border border-border bg-muted/60 p-4 text-left">
         <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">How to use ZURIA</p>
         {[
           { emoji: "1️⃣", text: 'Send "Sold rice 120" to record a sale' },

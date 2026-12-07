@@ -13,6 +13,10 @@ export const collections = {
   paymentClaims: "payment_claims",
   payments: "payments",
   telegramLinks: "telegram_links",
+  // Chat drafts, last saved entry and short history per Telegram/WhatsApp chat.
+  conversationStates: "conversation_states",
+  // Idempotency receipts for reviewed entries and reversals (lib/ledger/firestore.ts).
+  entryReceipts: "entry_receipts",
   errors: "errors",
   // Idempotency keys — used to deduplicate webhook retries across serverless instances
   idempotencyKeys: "idempotency_keys",

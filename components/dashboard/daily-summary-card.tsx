@@ -26,7 +26,7 @@ export const DailySummaryCard = memo(function DailySummaryCard({ summary, ownerN
       </div>
 
       {(summary.salesRevenue > 0 || summary.operatingCosts > 0) && (
-        <div className="mt-4 grid gap-2 border-t border-white/10 pt-4">
+        <div className="mt-4 grid gap-2 border-t border-border pt-4">
           <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">More details</p>
           {summary.salesRevenue > 0 && <SmallRow label="From selling" value={formatMoney(summary.salesRevenue)} />}
           {summary.operatingCosts > 0 && <SmallRow label="Running costs" value={formatMoney(summary.operatingCosts)} />}
@@ -50,9 +50,9 @@ export const DailySummaryCard = memo(function DailySummaryCard({ summary, ownerN
 
 function Row({ label, value, positive }: { label: string; value: string; positive?: boolean }) {
   return (
-    <div className="flex items-center justify-between rounded-2xl bg-white/[0.06] px-4 py-3">
+    <div className="flex items-center justify-between rounded-2xl bg-muted px-4 py-3">
       <span className="text-sm text-muted-foreground">{label}</span>
-      <span className={`font-bold ${positive === true ? "text-emerald-400" : positive === false ? "text-rose-400" : ""}`}>{value}</span>
+      <span className={`font-bold ${positive === true ? "text-emerald-700" : positive === false ? "text-rose-700" : ""}`}>{value}</span>
     </div>
   );
 }

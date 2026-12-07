@@ -100,19 +100,19 @@ function fmtTime(iso: string): string {
 
 function planBadge(plan: string): string {
   const colors: Record<string, string> = {
-    free: "bg-white/[0.06] text-muted-foreground",
-    growth: "bg-emerald-500/15 text-emerald-400",
+    free: "bg-muted text-muted-foreground",
+    growth: "bg-emerald-500/15 text-emerald-700",
     pro: "bg-primary/15 text-primary",
-    enterprise: "bg-amber-500/15 text-amber-400",
+    enterprise: "bg-amber-500/15 text-amber-800",
   };
-  return colors[plan] ?? "bg-white/[0.06] text-muted-foreground";
+  return colors[plan] ?? "bg-muted text-muted-foreground";
 }
 
 // ─── Stat Card ────────────────────────────────────────────────────────────────
 
 function StatCard({ label, value, sub, color = "" }: { label: string; value: string | number; sub?: string; color?: string }) {
   return (
-    <div className="rounded-xl bg-white/[0.03] p-3 space-y-1">
+    <div className="rounded-xl bg-muted/60 p-3 space-y-1">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className={`text-lg font-black ${color}`}>{value}</p>
       {sub && <p className="text-[10px] text-muted-foreground">{sub}</p>}
@@ -125,16 +125,16 @@ function StatCard({ label, value, sub, color = "" }: { label: string; value: str
 function PeriodCard({ label, data }: { label: string; data: PaymentSummary }) {
   const successRate = data.total > 0 ? Math.round((data.successful / data.total) * 100) : 0;
   return (
-    <div className="rounded-2xl bg-white/[0.03] border border-white/[0.06] p-4 space-y-3">
+    <div className="rounded-2xl bg-muted/60 border border-border p-4 space-y-3">
       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{label}</p>
       <p className="text-2xl font-black">{fmtMoney(data.totalRevenueGHS)}</p>
       <div className="flex gap-3 text-xs">
-        <span className="text-emerald-400">{data.successful} ✓</span>
-        <span className="text-amber-400">{data.pending} ⏳</span>
-        <span className="text-red-400">{data.failed} ✗</span>
+        <span className="text-emerald-700">{data.successful} ✓</span>
+        <span className="text-amber-800">{data.pending} ⏳</span>
+        <span className="text-red-700">{data.failed} ✗</span>
       </div>
       {data.total > 0 && (
-        <div className="w-full bg-white/[0.06] rounded-full h-1.5">
+        <div className="w-full bg-muted rounded-full h-1.5">
           <div
             className="bg-emerald-500 h-1.5 rounded-full transition-all"
             style={{ width: `${successRate}%` }}
@@ -222,7 +222,7 @@ export default function AdminBillingPage() {
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setAutoRefresh((v) => !v)}
-            className={autoRefresh ? "border-emerald-500/40 text-emerald-400" : ""}>
+            className={autoRefresh ? "border-emerald-500/40 text-emerald-700" : ""}>
             {autoRefresh ? <Wifi className="mr-2 h-4 w-4" /> : <WifiOff className="mr-2 h-4 w-4" />}
             {autoRefresh ? "Auto" : "Paused"}
           </Button>
@@ -251,11 +251,11 @@ export default function AdminBillingPage() {
           </h2>
           <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <StatCard label="Total Users"  value={s.total}      />
-            <StatCard label="Active Paid"  value={s.activePaid} color="text-emerald-400" />
+            <StatCard label="Active Paid"  value={s.activePaid} color="text-emerald-700" />
             <StatCard label="Free"         value={s.free}        />
-            <StatCard label="Growth"       value={s.growth}      color="text-emerald-400" />
+            <StatCard label="Growth"       value={s.growth}      color="text-emerald-700" />
             <StatCard label="Pro"          value={s.pro}         color="text-primary" />
-            <StatCard label="Enterprise"   value={s.enterprise}  color="text-amber-400" />
+            <StatCard label="Enterprise"   value={s.enterprise}  color="text-amber-800" />
           </div>
         </GlassCard>
       )}
@@ -268,17 +268,17 @@ export default function AdminBillingPage() {
             Webhook Queue
           </h2>
           <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <StatCard label="Pending"    value={data.webhookQueue.pending}    color={data.webhookQueue.pending > 10 ? "text-amber-400" : ""} />
+            <StatCard label="Pending"    value={data.webhookQueue.pending}    color={data.webhookQueue.pending > 10 ? "text-amber-800" : ""} />
             <StatCard label="Processing" value={data.webhookQueue.processing} />
-            <StatCard label="Done"       value={data.webhookQueue.done}       color="text-emerald-400" />
-            <StatCard label="Dead"       value={data.webhookQueue.dead}       color={data.webhookQueue.dead > 0 ? "text-red-400" : ""} />
-            <StatCard label="Failed"     value={data.webhookQueue.failed}     color={data.webhookQueue.failed > 0 ? "text-red-400" : ""} />
+            <StatCard label="Done"       value={data.webhookQueue.done}       color="text-emerald-700" />
+            <StatCard label="Dead"       value={data.webhookQueue.dead}       color={data.webhookQueue.dead > 0 ? "text-red-700" : ""} />
+            <StatCard label="Failed"     value={data.webhookQueue.failed}     color={data.webhookQueue.failed > 0 ? "text-red-700" : ""} />
           </div>
 
           {/* Dead letters */}
           {data.webhookQueue.deadLetters.length > 0 && (
             <div className="mt-4 space-y-2">
-              <p className="text-xs font-semibold text-red-400 flex items-center gap-1">
+              <p className="text-xs font-semibold text-red-700 flex items-center gap-1">
                 <XCircle className="h-3 w-3" />
                 Dead Letters ({data.webhookQueue.deadLetters.length})
               </p>
@@ -289,12 +289,12 @@ export default function AdminBillingPage() {
                     <p className="text-xs font-mono text-muted-foreground truncate">{dl.id}</p>
                     <p className="text-[10px] text-muted-foreground">{dl.eventType} · {fmtTime(dl.receivedAt)} · {dl.attempts} attempts</p>
                     {dl.lastError && (
-                      <p className="text-[10px] text-red-400 truncate">{dl.lastError}</p>
+                      <p className="text-[10px] text-red-700 truncate">{dl.lastError}</p>
                     )}
                   </div>
                   <div className="flex gap-2 shrink-0 ml-3">
                     <Button size="sm" variant="outline"
-                      className="h-7 px-2 text-[10px] border-emerald-500/30 text-emerald-400"
+                      className="h-7 px-2 text-[10px] border-emerald-500/30 text-emerald-700"
                       disabled={!!actionLoading[`replay_${dl.id}`]}
                       onClick={() => void runAction(`replay_${dl.id}`, { action: "replay_dead_letter", id: dl.id })}>
                       {actionLoading[`replay_${dl.id}`]
@@ -321,7 +321,7 @@ export default function AdminBillingPage() {
       {data && data.recoveryCandidates.length > 0 && (
         <GlassCard>
           <h2 className="mb-4 font-bold text-sm flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-400" />
+            <AlertTriangle className="h-4 w-4 text-amber-800" />
             Recovery Candidates ({data.recoveryCandidates.length})
           </h2>
           <div className="space-y-2">
@@ -338,7 +338,7 @@ export default function AdminBillingPage() {
                   </p>
                 </div>
                 <Button size="sm" variant="outline"
-                  className="h-7 px-2 text-[10px] border-amber-500/30 text-amber-400 shrink-0 ml-3"
+                  className="h-7 px-2 text-[10px] border-amber-500/30 text-amber-800 shrink-0 ml-3"
                   disabled={!!actionLoading[`recover_${c.reference}`]}
                   onClick={() => void runAction(`recover_${c.reference}`, { action: "recover_payment", reference: c.reference })}>
                   {actionLoading[`recover_${c.reference}`]
@@ -355,13 +355,13 @@ export default function AdminBillingPage() {
       {data && data.failedPayments.length > 0 && (
         <GlassCard>
           <h2 className="mb-4 font-bold text-sm flex items-center gap-2">
-            <XCircle className="h-4 w-4 text-red-400" />
+            <XCircle className="h-4 w-4 text-red-700" />
             Recent Failed Payments ({data.failedPayments.length})
           </h2>
           <div className="space-y-2">
             {data.failedPayments.slice(0, 15).map((p) => (
               <div key={p.reference}
-                className="flex items-center justify-between rounded-xl bg-white/[0.03] border border-white/[0.06] px-3 py-2">
+                className="flex items-center justify-between rounded-xl bg-muted/60 border border-border px-3 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-mono text-muted-foreground truncate">{p.reference}</p>
                   <p className="text-[10px] text-muted-foreground">
@@ -370,7 +370,7 @@ export default function AdminBillingPage() {
                     </span>
                     {fmtMoney(p.amountGHS)} · {fmtTime(p.failedAt)}
                   </p>
-                  <p className="text-[10px] text-red-400">{p.failureReason}</p>
+                  <p className="text-[10px] text-red-700">{p.failureReason}</p>
                 </div>
               </div>
             ))}
@@ -382,7 +382,7 @@ export default function AdminBillingPage() {
       {data && data.recentActivations.length > 0 && (
         <GlassCard>
           <h2 className="mb-4 font-bold text-sm flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-emerald-400" />
+            <TrendingUp className="h-4 w-4 text-emerald-700" />
             Recent Activations
           </h2>
           <div className="space-y-2">
@@ -400,7 +400,7 @@ export default function AdminBillingPage() {
                     {fmtTime(a.activatedAt)}
                   </p>
                 </div>
-                <CheckCircle className="h-4 w-4 text-emerald-400 shrink-0 ml-3" />
+                <CheckCircle className="h-4 w-4 text-emerald-700 shrink-0 ml-3" />
               </div>
             ))}
           </div>
@@ -410,7 +410,7 @@ export default function AdminBillingPage() {
       {loading && !data && (
         <div className="grid gap-4 sm:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-28 animate-pulse rounded-2xl bg-white/[0.04]" />
+            <div key={i} className="h-28 animate-pulse rounded-2xl bg-muted/60" />
           ))}
         </div>
       )}

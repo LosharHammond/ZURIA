@@ -10,9 +10,9 @@ import Link from "next/link";
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function scoreColor(score: number): string {
-  if (score >= 76) return "text-emerald-400";
-  if (score >= 55) return "text-amber-400";
-  return "text-rose-400";
+  if (score >= 76) return "text-emerald-700";
+  if (score >= 55) return "text-amber-800";
+  return "text-rose-700";
 }
 
 function scoreRingColor(score: number): string {
@@ -45,7 +45,7 @@ function ScoreRing({ score }: { score: number }) {
   return (
     <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
       <svg className="-rotate-90" width="96" height="96" viewBox="0 0 96 96">
-        <circle cx="48" cy="48" r={r} strokeWidth="8" className="stroke-white/10 fill-none" />
+        <circle cx="48" cy="48" r={r} strokeWidth="8" className="stroke-muted fill-none" />
         <circle
           cx="48" cy="48" r={r}
           strokeWidth="8"
@@ -92,7 +92,7 @@ function DimensionRow({
           {value}/{max}
         </span>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
         <div
           className={`h-full rounded-full transition-all duration-700 ${barColor(value, max, isGood)}`}
           style={{ width: `${pct}%` }}
@@ -247,7 +247,7 @@ export function HealthScore({ value, breakdown, plan }: HealthScoreProps) {
       <Progress value={clamped} className="mt-4" />
 
       {/* Blurred breakdown teaser */}
-      <div className="relative mt-4 overflow-hidden rounded-2xl border border-white/[0.06]">
+      <div className="relative mt-4 overflow-hidden rounded-2xl border border-border">
         {/* Blurred content */}
         <div className="pointer-events-none select-none blur-sm opacity-50 p-3 space-y-2.5">
           {["Revenue Consistency", "Profit Margin", "Debt Burden", "Loan Exposure"].map((dim) => (
@@ -256,14 +256,14 @@ export function HealthScore({ value, breakdown, plan }: HealthScoreProps) {
                 <span className="text-xs text-muted-foreground">{dim}</span>
                 <span className="text-[10px] text-muted-foreground font-mono">??/??</span>
               </div>
-              <div className="h-1.5 rounded-full bg-white/10">
+              <div className="h-1.5 rounded-full bg-muted">
                 <div className="h-full w-1/2 rounded-full bg-primary/40" />
               </div>
             </div>
           ))}
         </div>
         {/* Overlay */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/60 backdrop-blur-[2px]">
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/60 -[2px]">
           <Lock className="h-5 w-5 text-primary mb-1.5" />
           <p className="text-xs font-bold text-foreground">See what&apos;s holding you back</p>
           <p className="text-[10px] text-muted-foreground mt-0.5 text-center px-6">

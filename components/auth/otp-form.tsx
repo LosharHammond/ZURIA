@@ -70,14 +70,14 @@ export function OtpForm() {
 
   return (
     <GlassCard className="mx-auto max-w-md">
-      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-3xl bg-amber-500/15 text-amber-400">
+      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-3xl bg-amber-500/15 text-amber-800">
         <KeyRound className="h-7 w-7" />
       </div>
       <h1 className="text-3xl font-black">OTP Verification</h1>
 
       {/* ── Disabled notice ── */}
       <div className="mt-4 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4">
-        <p className="text-sm font-semibold text-amber-400 mb-1">OTP sign-in is currently disabled</p>
+        <p className="text-sm font-semibold text-amber-800 mb-1">OTP sign-in is currently disabled</p>
         <p className="text-xs text-muted-foreground leading-5">
           SMS verification requires a Firebase Blaze plan subscription.
           Please use the standard sign-in instead.

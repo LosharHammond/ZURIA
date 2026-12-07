@@ -28,7 +28,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ServiceBanner } from "@/components/ui/service-banner";
 
 const TELEGRAM_BOT = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ?? "ZuriaBot";
 
@@ -178,7 +177,7 @@ const pricingTiers = [
     price: 0,
     annualPrice: null,
     color: "text-muted-foreground",
-    borderColor: "border-white/10",
+    borderColor: "border-border",
     glowColor: "",
     target: "Market women · Kiosks · Solo hustlers",
     highlight: false,
@@ -206,7 +205,7 @@ const pricingTiers = [
     tagline: "Your digital shop assistant",
     price: 25,
     annualPrice: 250,
-    color: "text-emerald-400",
+    color: "text-emerald-700",
     borderColor: "border-emerald-500/30",
     glowColor: "from-emerald-500/8",
     target: "Small shops · Salons · MoMo vendors · Food vendors",
@@ -240,7 +239,7 @@ const pricingTiers = [
     tagline: "The African SME operating system",
     price: 70,
     annualPrice: 700,
-    color: "text-cyan-400",
+    color: "text-cyan-700",
     borderColor: "border-cyan-500/30",
     glowColor: "from-cyan-500/8",
     target: "Pharmacies · Restaurants · Hardware shops · Distributors",
@@ -278,7 +277,7 @@ const pricingTiers = [
     tagline: "Commercial intelligence infrastructure",
     price: 200,
     annualPrice: 2000,
-    color: "text-amber-400",
+    color: "text-amber-800",
     borderColor: "border-amber-500/30",
     glowColor: "from-amber-500/8",
     target: "Large retailers · Chains · Distributors · Wholesalers · Franchises",
@@ -324,7 +323,7 @@ const moatFeatures = [
   {
     icon: Languages,
     title: "Local Language AI",
-    color: "text-emerald-400",
+    color: "text-emerald-700",
     bg: "bg-emerald-500/10",
     description:
       'Voice input in Twi, Ga, Hausa, Ewe, and Fante. "Kofi took bread and owes me 50 cedis." ZURIA parses automatically. That\'s billion-cedi territory in Africa.',
@@ -333,7 +332,7 @@ const moatFeatures = [
   {
     icon: WifiOff,
     title: "Offline-First Engine",
-    color: "text-cyan-400",
+    color: "text-cyan-700",
     bg: "bg-cyan-500/10",
     description:
       "Most African SME software fails here. ZURIA works offline, syncs later, and survives poor connectivity. This is a major trust differentiator.",
@@ -342,7 +341,7 @@ const moatFeatures = [
   {
     icon: Cpu,
     title: "AI Business Coach",
-    color: "text-amber-400",
+    color: "text-amber-800",
     bg: "bg-amber-500/10",
     description:
       "Daily intelligence that makes ZURIA feel alive. Not just a recorder — an advisor that knows your business as well as you do.",
@@ -364,7 +363,7 @@ const moatFeatures = [
   {
     icon: Building2,
     title: "Multi-Branch Intelligence",
-    color: "text-violet-400",
+    color: "text-violet-700",
     bg: "bg-violet-500/10",
     description:
       "Enterprise users get branch management, consolidated analytics, and AI that compares performance across locations — like a mini SAP for African SMEs.",
@@ -376,7 +375,7 @@ const moatFeatures = [
 
 function NavBar() {
   return (
-    <nav className="sticky top-0 z-50 border-b border-white/[0.06] bg-background/80 backdrop-blur-xl">
+    <nav className="sticky top-0 z-50 border-b border-border bg-background/80 ">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         <Link href="/" className="flex items-center gap-3">
           <Image src="/icon.svg" alt="ZURIA" width={36} height={36} className="rounded-xl shadow-lg shadow-primary/20" unoptimized />
@@ -477,7 +476,7 @@ function HeroSection() {
           >
             <GlassCard className="overflow-hidden p-0">
               {/* Header bar */}
-              <div className="flex items-center gap-3 border-b border-white/[0.06] bg-white/[0.03] px-4 py-3">
+              <div className="flex items-center gap-3 border-b border-border bg-muted/60 px-4 py-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#25D366]/20 text-lg">🤖</div>
                 <div>
                   <p className="text-sm font-bold">ZURIA Assistant</p>
@@ -497,7 +496,7 @@ function HeroSection() {
                       className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-5 whitespace-pre-line ${
                         msg.side === "user"
                           ? "rounded-br-sm bg-primary text-primary-foreground"
-                          : "rounded-bl-sm bg-white/[0.07] text-foreground"
+                          : "rounded-bl-sm bg-muted text-foreground"
                       }`}
                     >
                       {msg.text}
@@ -515,7 +514,7 @@ function HeroSection() {
 
 function StatsBar() {
   return (
-    <section className="border-y border-white/[0.06] bg-white/[0.02]">
+    <section className="border-y border-border bg-muted/60">
       <div className="mx-auto max-w-6xl px-4 py-10">
         <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
           {stats.map((stat, i) => (
@@ -569,7 +568,7 @@ function FeaturesSection() {
 
 function MoatSection() {
   return (
-    <section className="border-y border-white/[0.06] bg-white/[0.015]">
+    <section className="border-y border-border bg-muted/60">
       <div className="mx-auto max-w-6xl px-4 py-24">
         <FadeUp>
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
@@ -595,7 +594,7 @@ function MoatSection() {
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">{f.description}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {f.examples.map((ex) => (
-                    <span key={ex} className="rounded-lg bg-white/[0.05] px-2.5 py-1 text-[11px] text-muted-foreground">
+                    <span key={ex} className="rounded-lg bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">
                       {ex}
                     </span>
                   ))}
@@ -611,7 +610,7 @@ function MoatSection() {
 
 function HowItWorksSection() {
   return (
-    <section id="how-it-works" className="border-b border-white/[0.06]">
+    <section id="how-it-works" className="border-b border-border">
       <div className="mx-auto max-w-6xl px-4 py-24">
         <FadeUp>
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
@@ -627,7 +626,7 @@ function HowItWorksSection() {
             <FadeUp key={step.number} delay={i * 0.12}>
               <div className="relative">
                 {i < steps.length - 1 && (
-                  <div className="absolute left-[calc(100%+12px)] top-5 hidden h-px w-6 bg-white/10 md:block" />
+                  <div className="absolute left-[calc(100%+12px)] top-5 hidden h-px w-6 bg-muted md:block" />
                 )}
                 <div className="mb-5 inline-flex items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 px-4 py-2">
                   <span className="font-black text-primary">{step.number}</span>
@@ -648,7 +647,7 @@ function DashboardPreviewSection() {
     { label: "Today's income", value: "GHS 1,240", icon: TrendingUp, color: "text-primary" },
     { label: "Expenses", value: "GHS 380", icon: BarChart3, color: "text-secondary" },
     { label: "Stock items tracked", value: "12", icon: Package, color: "text-accent" },
-    { label: "Outstanding debts", value: "GHS 650", icon: HandCoins, color: "text-amber-400" },
+    { label: "Outstanding debts", value: "GHS 650", icon: HandCoins, color: "text-amber-800" },
   ];
   return (
     <section className="mx-auto max-w-6xl px-4 py-24">
@@ -686,7 +685,7 @@ function DashboardPreviewSection() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               {metrics.map((m) => (
-                <div key={m.label} className="rounded-2xl bg-white/[0.04] p-4">
+                <div key={m.label} className="rounded-2xl bg-muted/60 p-4">
                   <m.icon className={`h-4 w-4 ${m.color}`} />
                   <p className={`mt-3 text-xl font-black ${m.color}`}>{m.value}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{m.label}</p>
@@ -695,7 +694,7 @@ function DashboardPreviewSection() {
             </div>
             <div className="mt-4 rounded-2xl bg-primary/10 p-4">
               <p className="text-xs font-semibold text-primary uppercase tracking-widest">Health score</p>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
                 <div
                   className="h-full rounded-full bg-primary"
                   style={{ animation: "zu-grow-bar 1.2s 0.6s ease-out both" }}
@@ -714,11 +713,11 @@ function DashboardPreviewSection() {
 
 function PricingSection() {
   return (
-    <section id="pricing" className="border-t border-white/[0.06] bg-white/[0.01]">
+    <section id="pricing" className="border-t border-border bg-muted/60">
       <div className="mx-auto max-w-6xl px-4 py-24">
         {/* Header */}
         <FadeUp className="text-center">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-400">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-800">
             <BadgeCheck className="h-3 w-3" /> Transparent pricing
           </div>
           <h2 className="text-4xl font-black md:text-5xl">
@@ -728,7 +727,7 @@ function PricingSection() {
             Every plan includes our core AI memory engine. Paid plans unlock intelligence, automation, and strategic insight — not just more messages.
           </p>
           {/* Annual discount banner */}
-          <div className="mx-auto mt-6 inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-5 py-2 text-sm font-semibold text-emerald-400">
+          <div className="mx-auto mt-6 inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-5 py-2 text-sm font-semibold text-emerald-700">
             <Sparkles className="h-4 w-4" />
             Pay annually and get 2 months free — save up to GHS 400/year
           </div>
@@ -742,7 +741,7 @@ function PricingSection() {
                 className={`relative flex h-full flex-col rounded-3xl border p-6 transition-all duration-300 hover:-translate-y-1 ${
                   tier.highlight
                     ? "border-emerald-500/40 bg-emerald-500/5 shadow-xl shadow-emerald-500/10"
-                    : `${tier.borderColor} bg-white/[0.025]`
+                    : `${tier.borderColor} bg-muted/60`
                 } ${tier.glowColor ? `bg-gradient-to-b ${tier.glowColor} to-transparent` : ""}`}
               >
                 {tier.highlight && (
@@ -754,7 +753,7 @@ function PricingSection() {
                   <Badge variant={tier.badgeVariant} className="text-[10px]">
                     {tier.badge}
                   </Badge>
-                  {tier.highlight && <Star className="h-4 w-4 fill-emerald-400 text-emerald-400" />}
+                  {tier.highlight && <Star className="h-4 w-4 fill-emerald-400 text-emerald-700" />}
                 </div>
 
                 {/* Name & tagline */}
@@ -774,7 +773,7 @@ function PricingSection() {
                       {tier.annualPrice && (
                         <p className="mt-1 text-xs text-muted-foreground">
                           or GHS {tier.annualPrice}/year{" "}
-                          <span className="text-emerald-400 font-medium">
+                          <span className="text-emerald-700 font-medium">
                             (save GHS {tier.price * 2})
                           </span>
                         </p>
@@ -784,7 +783,7 @@ function PricingSection() {
                 </div>
 
                 {/* Target */}
-                <p className="mt-3 text-[11px] text-muted-foreground leading-5 border-t border-white/[0.06] pt-3">
+                <p className="mt-3 text-[11px] text-muted-foreground leading-5 border-t border-border pt-3">
                   {tier.target}
                 </p>
 
@@ -806,7 +805,7 @@ function PricingSection() {
                 </div>
 
                 {/* Features */}
-                <ul className="mt-5 space-y-2.5 border-t border-white/[0.06] pt-5 flex-1">
+                <ul className="mt-5 space-y-2.5 border-t border-border pt-5 flex-1">
                   {tier.features.map((f) => (
                     <li key={f} className="flex items-start gap-2.5">
                       <CheckCircle2 className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${tier.color}`} />
@@ -837,7 +836,7 @@ function PricingSection() {
                   { icon: "💳", label: "Bank Card",    desc: "Visa or Mastercard" },
                   { icon: "🏦", label: "Bank Transfer", desc: "Any Ghanaian bank account" },
                 ].map((m) => (
-                  <div key={m.label} className="rounded-2xl bg-white/[0.04] px-4 py-4 text-left">
+                  <div key={m.label} className="rounded-2xl bg-muted/60 px-4 py-4 text-left">
                     <p className="text-xl mb-1">{m.icon}</p>
                     <p className="font-bold text-sm">{m.label}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">{m.desc}</p>
@@ -869,7 +868,7 @@ function PricingSection() {
 
 function BusinessTypesSection() {
   return (
-    <section id="for-you" className="border-t border-white/[0.06] bg-white/[0.015]">
+    <section id="for-you" className="border-t border-border bg-muted/60">
       <div className="mx-auto max-w-6xl px-4 py-24">
         <FadeUp>
           <h2 className="text-center text-4xl font-black md:text-5xl">Made for your business.</h2>
@@ -950,7 +949,7 @@ function CtaSection() {
 
 function Footer() {
   return (
-    <footer className="border-t border-white/[0.06]">
+    <footer className="border-t border-border">
       <div className="mx-auto max-w-6xl px-4 py-10">
         <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
           <div className="flex items-center gap-3">
@@ -985,7 +984,6 @@ export function LandingPage() {
   return (
     <div className="min-h-screen" suppressHydrationWarning>
       <NavBar />
-      <ServiceBanner />
       <HeroSection />
       <StatsBar />
       <FeaturesSection />

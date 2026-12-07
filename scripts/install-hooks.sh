@@ -8,7 +8,7 @@
 # What it installs:
 #   .git/hooks/pre-commit  — project-wide guard (TS + ESLint + all test suites)
 #                            + Production Checklist reminder
-#   .git/hooks/pre-push    — full behavioral suite (1000+ cases)
+#   .git/hooks/pre-push    — full test suite
 # ─────────────────────────────────────────────────────────────────────────────
 
 set -euo pipefail
@@ -80,17 +80,17 @@ HOOK
 
 chmod +x "$HOOKS_DIR/pre-commit"
 
-# ── pre-push: full behavioral suite + checklist gate ─────────────────────────
+# ── pre-push: full test suite + checklist gate ─────────────────────────
 cat > "$HOOKS_DIR/pre-push" << 'HOOK'
 #!/usr/bin/env bash
-# ZURIA pre-push: full behavioral regression suite + automated checklist gates
+# ZURIA pre-push: full test suite + automated checklist gates
 set -e
 cd "$(git rev-parse --show-toplevel)"
 
 echo ""
 echo "┌──────────────────────────────────────────────────────────────┐"
 echo "│  ZURIA Pre-Push — Full Regression + Checklist Gates          │"
-echo "│  Running: 1000+ behavioral tests + automated checklist       │"
+echo "│  Running: all tests + automated checklist                    │"
 echo "└──────────────────────────────────────────────────────────────┘"
 
 if [ "${SKIP_REGRESSION:-0}" = "1" ]; then
@@ -98,13 +98,13 @@ if [ "${SKIP_REGRESSION:-0}" = "1" ]; then
   exit 0
 fi
 
-# Gate 1 + behavioral regression
-npx jest 16-behavioral-regression --no-coverage 2>&1
+# Gate 1 + full test suite
+npx jest --no-coverage 2>&1
 JEST_STATUS=$?
 
 if [ $JEST_STATUS -ne 0 ]; then
   echo ""
-  echo "❌  Behavioral regression FAILED — push blocked."
+  echo "❌  Test suite FAILED — push blocked."
   echo "    Fix the failing tests before pushing."
   echo ""
   exit 1
@@ -126,7 +126,7 @@ if [ $LOGS_STATUS -ne 0 ] || [ $CATCH_STATUS -ne 0 ]; then
   exit 1
 fi
 
-echo "✅  All behavioral tests + checklist gates pass. Pushing …"
+echo "✅  All tests + checklist gates pass. Pushing …"
 echo ""
 echo "  Remember to run before merging:"
 echo "    npm run checklist:build   — Gate 10: Production build"
@@ -138,7 +138,7 @@ chmod +x "$HOOKS_DIR/pre-push"
 echo ""
 echo "✅  Hooks installed:"
 echo "   pre-commit  → project-wide guard (TS + ESLint + tests) + checklist reminder"
-echo "   pre-push    → 1000+ behavioral tests + automated checklist gates"
+echo "   pre-push    → all tests + automated checklist gates"
 echo ""
 echo "  Production Checklist: see PRODUCTION_CHECKLIST.md"
 echo "  Full automated check: npm run checklist"

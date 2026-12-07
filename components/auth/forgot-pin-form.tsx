@@ -98,7 +98,7 @@ export function ForgotPinForm() {
       <GlassCard className="mx-auto max-w-md text-center">
         <div className="mb-4 flex justify-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-500/15">
-            <CheckCircle2 className="h-8 w-8 text-emerald-400" />
+            <CheckCircle2 className="h-8 w-8 text-emerald-700" />
           </div>
         </div>
         <h1 className="text-2xl font-black">PIN reset!</h1>
@@ -127,14 +127,14 @@ export function ForgotPinForm() {
       <div className="mt-5 flex items-center gap-2">
         {/* Step 1 */}
         <div className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-black transition-colors ${
-          step === "enter_phone" ? "bg-primary text-primary-foreground" : "bg-emerald-500/20 text-emerald-400"
+          step === "enter_phone" ? "bg-primary text-primary-foreground" : "bg-emerald-500/20 text-emerald-700"
         }`}>
           {step === "enter_phone" ? "1" : "✓"}
         </div>
-        <div className="h-px w-8 bg-white/10" />
+        <div className="h-px w-8 bg-muted" />
         {/* Step 2 */}
         <div className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-black transition-colors ${
-          step === "verify_business" ? "bg-primary text-primary-foreground" : "bg-white/10 text-muted-foreground"
+          step === "verify_business" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
         }`}>
           2
         </div>
@@ -169,7 +169,7 @@ export function ForgotPinForm() {
       {step === "verify_business" && (
         <form className="mt-6 space-y-4" onSubmit={handleReset}>
           {/* Phone display */}
-          <div className="rounded-xl bg-white/[0.04] px-4 py-3">
+          <div className="rounded-xl bg-muted/60 px-4 py-3">
             <p className="text-xs text-muted-foreground">Resetting PIN for</p>
             <p className="font-bold text-primary">{phone}</p>
           </div>
@@ -207,8 +207,8 @@ export function ForgotPinForm() {
 
           {isPinWeak && (
             <div className="flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
-              <p className="text-xs text-amber-400">Too easy to guess — choose something random.</p>
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-800" />
+              <p className="text-xs text-amber-800">Too easy to guess — choose something random.</p>
             </div>
           )}
 
@@ -244,7 +244,7 @@ export function ForgotPinForm() {
       )}
 
       {/* Security note */}
-      <div className="mt-6 flex items-start gap-2 rounded-xl bg-white/[0.03] px-3 py-3">
+      <div className="mt-6 flex items-start gap-2 rounded-xl bg-muted/60 px-3 py-3">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         <p className="text-xs text-muted-foreground leading-5">
           Your new PIN will work immediately across the web, WhatsApp sandbox, and Telegram.

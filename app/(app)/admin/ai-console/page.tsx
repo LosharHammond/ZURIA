@@ -39,7 +39,7 @@ function MessageBubble({ message }: { message: Message }) {
     <div className={`flex gap-3 ${isAdmin ? "flex-row-reverse" : "flex-row"}`}>
       {/* Avatar */}
       <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-        isAdmin ? "bg-primary/20" : "bg-white/[0.06]"
+        isAdmin ? "bg-primary/20" : "bg-muted"
       }`}>
         {isAdmin
           ? <User className="h-4 w-4 text-primary" />
@@ -51,7 +51,7 @@ function MessageBubble({ message }: { message: Message }) {
         <div className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
           isAdmin
             ? "bg-primary/15 text-foreground rounded-tr-sm"
-            : "bg-white/[0.05] border border-white/[0.08] text-foreground rounded-tl-sm"
+            : "bg-muted border border-border text-foreground rounded-tl-sm"
         }`}>
           {message.content}
         </div>
@@ -74,10 +74,10 @@ function MessageBubble({ message }: { message: Message }) {
 function TypingIndicator() {
   return (
     <div className="flex gap-3">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/[0.06]">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-muted">
         <Bot className="h-4 w-4 text-muted-foreground" />
       </div>
-      <div className="flex items-center gap-1.5 rounded-2xl rounded-tl-sm bg-white/[0.05] border border-white/[0.08] px-4 py-3">
+      <div className="flex items-center gap-1.5 rounded-2xl rounded-tl-sm bg-muted border border-border px-4 py-3">
         <span className="h-2 w-2 rounded-full bg-muted-foreground animate-bounce [animation-delay:0ms]" />
         <span className="h-2 w-2 rounded-full bg-muted-foreground animate-bounce [animation-delay:150ms]" />
         <span className="h-2 w-2 rounded-full bg-muted-foreground animate-bounce [animation-delay:300ms]" />
@@ -222,7 +222,7 @@ export default function AIConsolePage() {
                     key={s}
                     onClick={() => void sendMessage(s)}
                     disabled={loading}
-                    className="rounded-full border border-white/[0.10] bg-white/[0.04] px-3 py-1.5 text-xs text-muted-foreground hover:bg-white/[0.08] hover:text-foreground transition-colors"
+                    className="rounded-full border border-border bg-muted/60 px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                   >
                     {s}
                   </button>
@@ -238,7 +238,7 @@ export default function AIConsolePage() {
           {loading && <TypingIndicator />}
 
           {error && (
-            <div className="rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm text-red-400">
+            <div className="rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm text-red-700">
               {error}
             </div>
           )}
@@ -247,7 +247,7 @@ export default function AIConsolePage() {
         </div>
 
         {/* Input area */}
-        <div className="border-t border-white/[0.06] pt-4 mt-4 shrink-0">
+        <div className="border-t border-border pt-4 mt-4 shrink-0">
           {/* Inline suggestions when messages exist */}
           {messages.length > 0 && (
             <div className="flex flex-wrap gap-1.5 mb-3">
@@ -256,7 +256,7 @@ export default function AIConsolePage() {
                   key={s}
                   onClick={() => void sendMessage(s)}
                   disabled={loading}
-                  className="rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[10px] text-muted-foreground hover:bg-white/[0.06] hover:text-foreground transition-colors disabled:opacity-50"
+                  className="rounded-full border border-border bg-muted/60 px-2.5 py-1 text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50"
                 >
                   {s}
                 </button>
@@ -273,7 +273,7 @@ export default function AIConsolePage() {
               placeholder="Ask about system health, AI performance, parser quality…"
               rows={2}
               disabled={loading}
-              className="flex-1 resize-none rounded-xl bg-white/[0.04] border border-white/[0.08] px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/50 disabled:opacity-50"
+              className="flex-1 resize-none rounded-xl bg-muted/60 border border-border px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/50 disabled:opacity-50"
             />
             <Button
               onClick={() => void sendMessage(input)}

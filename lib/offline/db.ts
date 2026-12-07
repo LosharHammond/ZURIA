@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Entries kept on this device by older app versions while offline. They
+ * were never reviewed, so the app offers them for review and never saves
+ * them automatically.
+ */
+
 import { openDB, type DBSchema } from "idb";
 import type { Transaction } from "@/types/domain";
 
@@ -23,11 +29,6 @@ async function getDatabase() {
       }
     }
   });
-}
-
-export async function queueTransaction(transaction: Transaction) {
-  const db = await getDatabase();
-  await db.put("queuedTransactions", { ...transaction, synced: undefined });
 }
 
 export async function getQueuedTransactions() {

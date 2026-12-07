@@ -110,10 +110,10 @@ export default function PaymentCallbackPage() {
         <GlassCard className="mx-auto max-w-sm text-center">
           <div className="mb-4 flex justify-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-500/15">
-              <CheckCircle2 className="h-8 w-8 text-emerald-400" />
+              <CheckCircle2 className="h-8 w-8 text-emerald-700" />
             </div>
           </div>
-          <h1 className="text-2xl font-black text-emerald-400">Payment successful!</h1>
+          <h1 className="text-2xl font-black text-emerald-700">Payment successful!</h1>
           <p className="mt-2 text-sm text-muted-foreground leading-6">
             {tier ? (
               <><strong className="text-foreground">{tier.brand}</strong> is now active on your account
@@ -167,7 +167,7 @@ export default function PaymentCallbackPage() {
       <GlassCard className="mx-auto max-w-sm text-center">
         <div className="mb-4 flex justify-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-amber-500/15">
-            <XCircle className="h-8 w-8 text-amber-400" />
+            <XCircle className="h-8 w-8 text-amber-800" />
           </div>
         </div>
         <h1 className="text-2xl font-black">Something went wrong</h1>

@@ -218,33 +218,32 @@ export function fmtHelp(
 ): string {
   const firstName = ownerName.split(" ")[0];
 
+  // Examples show counts and money clearly apart, as ZURIA will read them.
   const examples =
     category === "barber" || category === "salon"
       ? [
-          '💇 Services: "Cut hair 15" or "Shaved Kofi 20"',
-          '🧾 Credit: "Ama owes me 50" or "Kofi no pay yet"',
-          '💸 Costs: "Bought clippers 200" or "Paid rent 300"',
-          '👷 Salaries: "Paid Adjoa 400"',
+          '💇 Services: "Haircut for 15 cedis" or "Braiding 80 cedis"',
+          '🧾 Credit: "Ama owes me 50 cedis"',
+          '💸 Costs: "Bought clippers for 200 cedis" or "Paid rent 300 cedis"',
         ]
       : category === "food" || category === "restaurant"
       ? [
-          '🍽️ Sales: "Served 5 plates rice 50" or "Sold fufu 10"',
-          '🧾 Credit: "Ama owes me 30" or "Kojo took food credit"',
-          '💸 Costs: "Bought tomatoes 80" or "Paid gas 50"',
-          '👷 Salaries: "Paid Adjoa 400"',
+          '🍽️ Sales: "Sold 5 plates of rice at 10 cedis each"',
+          '🧾 Credit: "Kojo owes me 30 cedis"',
+          '💸 Costs: "Bought tomatoes for 80 cedis" or "Paid gas 50 cedis"',
         ]
       : category === "momo"
       ? [
-          '📱 Transactions: "Sent 200 momo" or "Received 100"',
-          '💸 Costs: "Paid float charges 5" or "Bought data 20"',
-          '🧾 Credit: "Ama owes me 50"',
+          '📱 Fees earned: "Commission 25 cedis"',
+          '💸 Costs: "Float charges 5 cedis" or "Bought data for 20 cedis"',
+          '🧾 Credit: "Ama owes me 50 cedis"',
         ]
       : [
-          '💰 Sales: "Sold rice 120" or "Sold 3 bags sugar 60"',
-          '🧾 Credit: "Ama owes me 200" or "Kofi took 3 boxes credit"',
-          '💸 Costs: "Paid ECG 50" or "Bought stock 800"',
-          '👷 Salaries: "Paid Adjoa 400"',
-          '🤝 Loans: "Borrowed 500 from bank" or "Gave Kojo 200 loan"',
+          '📦 Stock in: "Received 20 bags of rice"',
+          '💰 Sales: "Sold 3 bags of sugar for 60 cedis" or "Sold 4 soap at 5 cedis each"',
+          '🧾 Credit: "Ama owes me 200 cedis"',
+          '💸 Costs: "Paid ECG 50 cedis" or "Paid Adjoa 400 cedis wages"',
+          '🤝 Loans: "Borrowed 500 cedis from the bank" or "I lent Kojo 200 cedis"',
         ];
 
   const canMonthly = plan === "growth" || plan === "pro" || plan === "enterprise";
@@ -268,11 +267,12 @@ export function fmtHelp(
     "",
     `Your plan: *${planBadge}*`,
     "",
-    "Just tell me what happened — I do the rest! 😊",
+    "Tell me what happened. Several things in one message is fine.",
+    "I'll ask about anything missing, then show you each entry — reply *YES* to save, *undo* to reverse the last one.",
     "",
     "*Recording your business:*",
     ...examples,
-    '💳 Got paid: "Ama paid me 100" or "Kofi paid 50 momo"',
+    '💳 Got paid: "Ama paid me 100 cedis" or "Kofi paid 50 cedis by momo"',
     "",
     "*Check how your business is doing:*",
     ...reportLines,
@@ -303,8 +303,7 @@ export function fmtHelp(
       "👉 https://t.me/ZuriaBot",
       "",
     ] : []),
-    "_Just type naturally — I will understand! 🙂_",
-    "",
+
     sig(businessName),
   ].join("\n");
 }

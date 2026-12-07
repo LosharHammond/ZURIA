@@ -236,7 +236,7 @@ export default function ProfilePage() {
           </div>
           <Button
             variant="outline"
-            className="gap-2 border-rose-500/30 text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/50"
+            className="gap-2 border-rose-500/30 text-rose-700 hover:bg-rose-500/10 hover:border-rose-500/50"
             onClick={handleLogout}
             disabled={loggingOut}
           >
@@ -266,9 +266,9 @@ function SubscriptionCard({
 
   const meta: Record<string, { label: string; color: string; emoji: string }> = {
     free:       { label: "Starter Ledger — Free",       color: "text-muted-foreground", emoji: "🆓" },
-    growth:     { label: "ZURIA Growth — GHS 25/mo",    color: "text-emerald-400",       emoji: "🟢" },
-    pro:        { label: "ZURIA Pro — GHS 70/mo",       color: "text-cyan-400",          emoji: "🔵" },
-    enterprise: { label: "ZURIA Enterprise — GHS 200/mo", color: "text-amber-400",       emoji: "🟣" },
+    growth:     { label: "ZURIA Growth — GHS 25/mo",    color: "text-emerald-700",       emoji: "🟢" },
+    pro:        { label: "ZURIA Pro — GHS 70/mo",       color: "text-cyan-700",          emoji: "🔵" },
+    enterprise: { label: "ZURIA Enterprise — GHS 200/mo", color: "text-amber-800",       emoji: "🟣" },
   };
 
   const { label, color, emoji } = meta[effective] ?? meta.free;
@@ -333,7 +333,7 @@ function WaSessionCard({ phone }: { userId?: string; phone?: string }) {
   }
 
   const icon = session?.state === "active"
-    ? <CheckCircle2 className="h-5 w-5 text-green-400" />
+    ? <CheckCircle2 className="h-5 w-5 text-green-700" />
     : session?.state === "locked"
       ? <Lock className="h-5 w-5 text-destructive" />
       : <Clock className="h-5 w-5 text-muted-foreground" />;

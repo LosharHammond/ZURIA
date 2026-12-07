@@ -22,9 +22,9 @@ export default function DebtsPage() {
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <SummaryTile label="They Owe You" value={formatMoney(debtOwed)} color="text-yellow-400" />
-        <SummaryTile label="You Gave Out" value={formatMoney(loansGiven)} color="text-sky-400" />
-        <SummaryTile label="You Still Owe" value={formatMoney(loansTaken)} color="text-amber-400" />
+        <SummaryTile label="They Owe You" value={formatMoney(debtOwed)} color="text-yellow-800" />
+        <SummaryTile label="You Gave Out" value={formatMoney(loansGiven)} color="text-sky-700" />
+        <SummaryTile label="You Still Owe" value={formatMoney(loansTaken)} color="text-amber-800" />
       </div>
 
       <section>
@@ -48,7 +48,7 @@ export default function DebtsPage() {
 
 function SummaryTile({ label, value, color }: { label: string; value: string; color: string }) {
   return (
-    <div className="rounded-2xl bg-white/[0.06] p-4 text-center">
+    <div className="rounded-2xl bg-muted p-4 text-center">
       <p className={`text-lg font-black ${color}`}>{value}</p>
       <p className="mt-1 text-xs text-muted-foreground leading-tight">{label}</p>
     </div>

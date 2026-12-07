@@ -1,29 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { syncQueuedTransactions } from "@/lib/services/sync-service";
 import { useAppStore } from "@/stores/app-store";
 
+/** Tracks connectivity. Entries are never saved in the background. */
 export function SyncProvider({ children }: { children: React.ReactNode }) {
-  const { setOffline } = useAppStore();
-
+  const setOffline = useAppStore((s) => s.setOffline);
   useEffect(() => {
-    const update = async () => {
-      const isOnline = navigator.onLine;
-      setOffline(!isOnline);
-
-      if (isOnline) {
-        try {
-          const synced = await syncQueuedTransactions();
-          if (synced > 0) {
-            console.info(`[sync] ${synced} offline transaction(s) synced.`);
-          }
-        } catch (err) {
-          console.error("[sync] Failed to sync queued transactions:", err);
-        }
-      }
-    };
-
+    const update = () => setOffline(!navigator.onLine);
     update();
     window.addEventListener("online", update);
     window.addEventListener("offline", update);
@@ -32,6 +16,5 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("offline", update);
     };
   }, [setOffline]);
-
   return <>{children}</>;
 }

@@ -45,30 +45,30 @@ const PLAN_META: Record<SubscriptionPlan, {
 }> = {
   free: {
     color: "text-muted-foreground",
-    bg: "bg-white/[0.03]",
-    border: "border-white/10",
+    bg: "bg-muted/60",
+    border: "border-border",
     glow: "",
     emoji: "🆓",
   },
   growth: {
-    color: "text-emerald-400",
+    color: "text-emerald-700",
     bg: "bg-emerald-500/5",
     border: "border-emerald-500/30",
     glow: "shadow-emerald-500/10",
     emoji: "🟢",
   },
   pro: {
-    color: "text-cyan-400",
+    color: "text-cyan-700",
     bg: "bg-cyan-500/5",
     border: "border-cyan-500/30",
     glow: "shadow-cyan-500/10",
     emoji: "🔵",
   },
   enterprise: {
-    color: "text-amber-400",
+    color: "text-amber-800",
     bg: "bg-amber-500/5",
     border: "border-amber-500/30",
-    glow: "shadow-amber-500/10",
+    glow: "shadow-none-500/10",
     emoji: "🟣",
   },
 };
@@ -204,12 +204,12 @@ function CurrentPlanCard({ plan, expiresAt, messageCount, resetKey }: {
             </span>
           )}
           {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && (
-            <span className="text-[10px] font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full">
+            <span className="text-[10px] font-bold text-amber-800 bg-amber-400/10 px-2 py-0.5 rounded-full">
               ⏳ {daysLeft}d left
             </span>
           )}
           {daysLeft === 0 && (
-            <span className="text-[10px] font-bold text-rose-400 bg-rose-400/10 px-2 py-0.5 rounded-full">Expired</span>
+            <span className="text-[10px] font-bold text-rose-700 bg-rose-400/10 px-2 py-0.5 rounded-full">Expired</span>
           )}
         </div>
       </div>
@@ -220,12 +220,12 @@ function CurrentPlanCard({ plan, expiresAt, messageCount, resetKey }: {
         </p>
       )}
       {plan !== "free" && expiresAt && daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && (
-        <p className="mt-2 text-sm text-amber-400 font-medium">
+        <p className="mt-2 text-sm text-amber-800 font-medium">
           ⚠️ Expires in {daysLeft} day{daysLeft !== 1 ? "s" : ""} — renew now to avoid interruption.
         </p>
       )}
       {plan !== "free" && daysLeft === 0 && (
-        <p className="mt-2 text-sm text-rose-400 font-medium">
+        <p className="mt-2 text-sm text-rose-700 font-medium">
           Your plan has expired — you&apos;re on the free tier. Renew below to reactivate.
         </p>
       )}
@@ -234,28 +234,28 @@ function CurrentPlanCard({ plan, expiresAt, messageCount, resetKey }: {
         <div className="mt-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground mb-1.5">
             <span>AI entries used {limitPeriodLabel}</span>
-            <span className={`font-bold ${pctUsed >= 80 ? "text-rose-400" : pctUsed >= 60 ? "text-amber-400" : "text-foreground"}`}>
+            <span className={`font-bold ${pctUsed >= 80 ? "text-rose-700" : pctUsed >= 60 ? "text-amber-800" : "text-foreground"}`}>
               {usedOf}
             </span>
           </div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
+          <div className="h-2.5 overflow-hidden rounded-full bg-muted">
             <div
               className={`h-full rounded-full transition-all duration-500 ${meterColor}`}
               style={{ width: `${pctUsed}%` }}
             />
           </div>
           {pctUsed >= 95 && (
-            <p className="mt-1.5 text-xs text-rose-400 font-bold animate-pulse">
+            <p className="mt-1.5 text-xs text-rose-700 font-bold animate-pulse">
               🚨 CRITICAL — {tier.messageLimit! - messageCount} entries left. Your business goes dark when this hits zero.
             </p>
           )}
           {pctUsed >= 80 && pctUsed < 95 && (
-            <p className="mt-1.5 text-xs text-rose-400 font-medium">
+            <p className="mt-1.5 text-xs text-rose-700 font-medium">
               ⛔ {100 - pctUsed}% left — upgrade before you hit the wall
             </p>
           )}
           {pctUsed >= 60 && pctUsed < 80 && (
-            <p className="mt-1.5 text-xs text-amber-400">⚠️ Running low — consider upgrading soon</p>
+            <p className="mt-1.5 text-xs text-amber-800">⚠️ Running low — consider upgrading soon</p>
           )}
           {resetKey && tier.limitPeriod === "daily" && (
             <p className="mt-1 text-xs text-muted-foreground">Resets at midnight · {resetKey}</p>
@@ -293,7 +293,7 @@ function RecommendationBanner({ rec }: { rec: PlanRecommendation }) {
       ? "border-amber-500/25 bg-amber-500/[0.06]"
       : "border-primary/20 bg-primary/5";
   const iconStyle =
-    rec.urgency === "high" ? "text-rose-400" : rec.urgency === "medium" ? "text-amber-400" : "text-primary";
+    rec.urgency === "high" ? "text-rose-700" : rec.urgency === "medium" ? "text-amber-800" : "text-primary";
 
   return (
     <div className={`flex items-start gap-3 rounded-2xl border px-4 py-3.5 ${urgencyStyle}`}>
@@ -363,7 +363,7 @@ function BlurredFeatureTeasers({ upgradePlan }: { upgradePlan: "growth" | "pro" 
       </p>
       <div className="space-y-2.5">
         {features.map((f) => (
-          <div key={f.title} className="relative overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.02]">
+          <div key={f.title} className="relative overflow-hidden rounded-2xl border border-border bg-muted/60">
             {/* Blurred content */}
             <div className="pointer-events-none select-none blur-[3px] opacity-40 p-3.5">
               <p className="text-xs font-bold text-foreground mb-1">{f.title}</p>
@@ -395,7 +395,7 @@ function BlurredFeatureTeasers({ upgradePlan }: { upgradePlan: "growth" | "pro" 
 // ── AI Score Teaser (for free users) ─────────────────────────────────────────
 
 function AIScoreTeaser({ score }: { score: number }) {
-  const scoreColor = score >= 76 ? "text-emerald-400" : score >= 55 ? "text-amber-400" : "text-rose-400";
+  const scoreColor = score >= 76 ? "text-emerald-700" : score >= 55 ? "text-amber-800" : "text-rose-700";
 
   return (
     <GlassCard className="border-primary/15 bg-primary/[0.03]">
@@ -417,7 +417,7 @@ function AIScoreTeaser({ score }: { score: number }) {
                 <span className="text-[10px] text-muted-foreground">{dim}</span>
                 <span className="text-[10px] font-mono">??/??</span>
               </div>
-              <div className="h-1 rounded-full bg-white/10">
+              <div className="h-1 rounded-full bg-muted">
                 <div className="h-full w-3/5 rounded-full bg-primary/40" />
               </div>
             </div>
@@ -451,12 +451,12 @@ function BillingToggle({
   onChange: (val: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-center gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1">
+    <div className="flex items-center justify-center gap-1 rounded-2xl border border-border bg-muted/60 p-1">
       <button
         type="button"
         onClick={() => onChange(false)}
         className={`flex-1 rounded-xl px-4 py-2 text-sm font-bold transition-all ${
-          !annual ? "bg-white/[0.10] text-foreground shadow" : "text-muted-foreground hover:text-foreground"
+          !annual ? "bg-muted text-foreground shadow" : "text-muted-foreground hover:text-foreground"
         }`}
       >
         Monthly
@@ -465,7 +465,7 @@ function BillingToggle({
         type="button"
         onClick={() => onChange(true)}
         className={`flex-1 rounded-xl px-4 py-2 text-sm font-bold transition-all flex items-center justify-center gap-2 ${
-          annual ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" : "text-muted-foreground hover:text-foreground"
+          annual ? "bg-emerald-500/15 text-emerald-700 border border-emerald-500/30" : "text-muted-foreground hover:text-foreground"
         }`}
       >
         Annual
@@ -510,7 +510,7 @@ function TierCard({
       {/* Popular badge */}
       {plan === "pro" && !isCurrentPlan && (
         <div className="mb-3 -mt-1">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 px-3 py-1 text-[11px] font-bold text-cyan-400">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 px-3 py-1 text-[11px] font-bold text-cyan-700">
             ⭐ Most Popular — Best value for growing businesses
           </span>
         </div>
@@ -533,7 +533,7 @@ function TierCard({
                 GHS {annualTotal}
                 <span className="text-xs font-normal text-muted-foreground">/yr</span>
               </p>
-              <p className="text-[11px] text-emerald-400">≈ GHS {annualMonthlyCost}/mo · save GHS {annualSaving}</p>
+              <p className="text-[11px] text-emerald-700">≈ GHS {annualMonthlyCost}/mo · save GHS {annualSaving}</p>
             </>
           ) : (
             <>
@@ -552,8 +552,8 @@ function TierCard({
       {/* Annual saving callout */}
       {billingAnnual && tier.annualPriceGHS && !isCurrentPlan && (
         <div className="mt-2 flex items-center gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5">
-          <BadgeCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-          <p className="text-[11px] text-emerald-400 font-medium">
+          <BadgeCheck className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
+          <p className="text-[11px] text-emerald-700 font-medium">
             You save GHS {annualSaving} vs paying monthly — like getting {plan === "growth" ? "2" : "2"} months free!
           </p>
         </div>
@@ -562,18 +562,18 @@ function TierCard({
       {/* Limits */}
       <div className="mt-3 flex flex-wrap gap-2">
         {tier.messageLimit != null ? (
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium">
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1 text-[11px] font-medium">
             <Zap className={`h-3 w-3 ${meta.color}`} />
             {tier.messageLimit} entries/{tier.limitPeriod}
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium">
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1 text-[11px] font-medium">
             <Zap className={`h-3 w-3 ${meta.color}`} />
             Unlimited AI entries
           </span>
         )}
         {tier.reports.map((r) => (
-          <span key={r} className="inline-flex items-center gap-1 rounded-lg bg-white/[0.05] px-2.5 py-1 text-[11px] text-muted-foreground capitalize">
+          <span key={r} className="inline-flex items-center gap-1 rounded-lg bg-muted px-2.5 py-1 text-[11px] text-muted-foreground capitalize">
             {r === "full_dashboard" ? "Full dashboard" : `${r} reports`}
           </span>
         ))}
@@ -652,15 +652,15 @@ function TierCard({
 
 function CompRow({ f, v }: { f: string; v: string[] }) {
   return (
-    <tr className="border-t border-white/[0.03]">
+    <tr className="border-t border-border">
       <td className="py-2 pr-4 text-muted-foreground leading-4">{f}</td>
       {v.map((val, ci) => (
         <td
           key={ci}
           className={`py-2 text-center font-medium ${
-            val === "✅" ? "text-emerald-400" :
-            val === "—"  ? "text-white/15" :
-            val === "∞"  ? "text-cyan-400" :
+            val === "✅" ? "text-emerald-700" :
+            val === "—"  ? "text-muted-foreground/70" :
+            val === "∞"  ? "text-cyan-700" :
             "text-foreground"
           }`}
         >
@@ -735,10 +735,10 @@ export default function SubscriptionPage() {
         <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.08] px-4 py-3">
           <span className="text-xl shrink-0 mt-0.5">🎁</span>
           <div>
-            <p className="text-sm font-bold text-emerald-300">Growth unlocked — Referral Milestone! 🏆</p>
+            <p className="text-sm font-bold text-emerald-700">Growth unlocked — Referral Milestone! 🏆</p>
             <p className="text-xs text-muted-foreground mt-0.5 leading-5">
               You referred 30+ people this month — Growth features are yours FREE until{" "}
-              <span className="font-semibold text-emerald-400">{formatExpiry(user?.referralUnlockExpiresAt)}</span>.
+              <span className="font-semibold text-emerald-700">{formatExpiry(user?.referralUnlockExpiresAt)}</span>.
               Keep referring next month to extend it again!
             </p>
           </div>
@@ -772,31 +772,31 @@ export default function SubscriptionPage() {
           </GlassCard>
 
           {/* Blurred premium teasers */}
-          <GlassCard className="border-white/[0.06]">
+          <GlassCard className="border-border">
             <BlurredFeatureTeasers upgradePlan="growth" />
           </GlassCard>
 
           {/* Refer & Earn path */}
           <GlassCard className="border-amber-500/20 bg-amber-500/[0.04]">
-            <p className="text-xs font-semibold uppercase tracking-wide text-amber-400 mb-3">🎁 Get Growth for FREE</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 mb-3">🎁 Get Growth for FREE</p>
             <div className="space-y-2">
               <div className="flex gap-3 items-start rounded-xl bg-emerald-500/5 border border-emerald-500/15 p-3">
-                <span className="text-base font-black text-emerald-400 shrink-0 w-5">1</span>
+                <span className="text-base font-black text-emerald-700 shrink-0 w-5">1</span>
                 <div>
-                  <p className="text-sm font-bold text-emerald-300">Earn GHS 5 → Withdraw cash 💵</p>
+                  <p className="text-sm font-bold text-emerald-700">Earn GHS 5 → Withdraw cash 💵</p>
                   <p className="text-xs text-muted-foreground mt-0.5">Refer 10 friends to ZURIA. Once your balance hits GHS 5, request a MoMo payout in the Refer &amp; Earn tab.</p>
                 </div>
               </div>
               <div className="flex gap-3 items-start rounded-xl bg-amber-500/5 border border-amber-500/15 p-3">
-                <span className="text-base font-black text-amber-400 shrink-0 w-5">2</span>
+                <span className="text-base font-black text-amber-800 shrink-0 w-5">2</span>
                 <div>
-                  <p className="text-sm font-bold text-amber-300">30 referrals this month → Growth FREE 🚀</p>
+                  <p className="text-sm font-bold text-amber-800">30 referrals this month → Growth FREE 🚀</p>
                   <p className="text-xs text-muted-foreground mt-0.5">Refer 30 people in one calendar month and unlock ZURIA Growth — monthly reports, AI insights, debt reminders, inventory alerts — completely free until month end. Worth GHS {SUBSCRIPTION_TIERS.growth.priceGHS}!</p>
                 </div>
               </div>
             </div>
             <div className="mt-3 flex gap-2">
-              <a href="/referrals" className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500/15 border border-amber-500/25 py-2.5 text-sm font-semibold text-amber-300 hover:bg-amber-500/25 transition-colors">
+              <a href="/referrals" className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500/15 border border-amber-500/25 py-2.5 text-sm font-semibold text-amber-800 hover:bg-amber-500/25 transition-colors">
                 <ArrowRight className="h-4 w-4" />
                 Go to Refer &amp; Earn
               </a>
@@ -811,7 +811,7 @@ export default function SubscriptionPage() {
           <GlassCard className="border-cyan-500/15 bg-cyan-500/5">
             <div className="flex items-start gap-4">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-cyan-500/10">
-                <TrendingUp className="h-5 w-5 text-cyan-400" />
+                <TrendingUp className="h-5 w-5 text-cyan-700" />
               </div>
               <div>
                 <h3 className="font-bold">Ready to go further?</h3>
@@ -822,7 +822,7 @@ export default function SubscriptionPage() {
               </div>
             </div>
           </GlassCard>
-          <GlassCard className="border-white/[0.06]">
+          <GlassCard className="border-border">
             <BlurredFeatureTeasers upgradePlan="pro" />
           </GlassCard>
         </>
@@ -832,7 +832,7 @@ export default function SubscriptionPage() {
         <GlassCard className="border-amber-500/15 bg-amber-500/5">
           <div className="flex items-start gap-4">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10">
-              <CrownIcon className="h-5 w-5 text-amber-400" />
+              <CrownIcon className="h-5 w-5 text-amber-800" />
             </div>
             <div>
               <h3 className="font-bold">Take it to Enterprise 👑</h3>
@@ -847,8 +847,8 @@ export default function SubscriptionPage() {
 
       {/* Annual deal banner */}
       <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3">
-        <BadgeCheck className="h-5 w-5 shrink-0 text-emerald-400" />
-        <p className="text-sm text-emerald-300 font-medium">
+        <BadgeCheck className="h-5 w-5 shrink-0 text-emerald-700" />
+        <p className="text-sm text-emerald-700 font-medium">
           Pay annually and get <strong>2 months free</strong> — save up to{" "}
           {formatMoney(maxAnnualSaving)} per year.
         </p>
@@ -884,14 +884,14 @@ export default function SubscriptionPage() {
             { icon: "🏦", label: "Bank transfer — any Ghanaian bank account" },
             { icon: "💳", label: "Visa / Mastercard debit or credit card" },
           ].map(({ icon, label }) => (
-            <div key={label} className="flex items-center gap-3 rounded-2xl bg-white/[0.03] px-4 py-3">
+            <div key={label} className="flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3">
               <span className="text-base">{icon}</span>
               <p className="text-sm text-muted-foreground">{label}</p>
             </div>
           ))}
         </div>
 
-        <div className="mt-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
+        <div className="mt-4 rounded-2xl border border-border bg-muted/60 p-4">
           <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">How it works</p>
           {[
             "Choose your plan above and click Pay — a secure Paystack checkout page opens",
@@ -924,12 +924,12 @@ export default function SubscriptionPage() {
         <div className="overflow-x-auto -mx-1">
           <table className="w-full text-xs min-w-[420px]">
             <thead>
-              <tr className="border-b border-white/[0.06]">
+              <tr className="border-b border-border">
                 <th className="py-2 pr-4 text-left font-medium text-muted-foreground w-[45%]">Feature</th>
                 <th className="py-2 text-center font-medium text-muted-foreground">Free</th>
-                <th className="py-2 text-center font-medium text-emerald-400">Growth</th>
-                <th className="py-2 text-center font-medium text-cyan-400">Pro</th>
-                <th className="py-2 text-center font-medium text-amber-400">Ent.</th>
+                <th className="py-2 text-center font-medium text-emerald-700">Growth</th>
+                <th className="py-2 text-center font-medium text-cyan-700">Pro</th>
+                <th className="py-2 text-center font-medium text-amber-800">Ent.</th>
               </tr>
             </thead>
             <tbody>

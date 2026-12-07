@@ -380,6 +380,23 @@ export interface Transaction {
   synced?: string;
   syncStatus: SyncStatus;
   source: "manual" | "voice" | "imported" | "system";
+  /** Reviewed entry (idempotency receipt) this transaction was saved with. */
+  entryId?: string;
+  channel?: "web" | "telegram" | "whatsapp";
+  /** Unit stated for the quantity, e.g. "kg". Never converted. */
+  unit?: string | null;
+  /** Exact records this transaction changed, so it can be reversed precisely. */
+  effects?: {
+    inventoryItemId?: string;
+    inventoryDelta?: number;
+    debtId?: string;
+    loanId?: string;
+  };
+  /** Reversed transactions are kept for history but excluded from totals. */
+  deleted?: boolean;
+  deletedAt?: string;
+  deletedReason?: "user_undo" | "duplicate" | "correction";
+  reversalId?: string;
 }
 
 // ─── Debt (customer owes you for goods on credit) ─────────────────────────────

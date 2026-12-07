@@ -28,25 +28,25 @@ const SEVERITY_STYLES: Record<
 > = {
   positive: {
     dot:    "bg-emerald-500",
-    text:   "text-emerald-400",
+    text:   "text-emerald-700",
     bg:     "bg-emerald-500/10",
     border: "border-emerald-500/20",
   },
   neutral: {
     dot:    "bg-sky-500",
-    text:   "text-sky-400",
+    text:   "text-sky-700",
     bg:     "bg-sky-500/10",
     border: "border-sky-500/20",
   },
   warning: {
     dot:    "bg-amber-500",
-    text:   "text-amber-400",
+    text:   "text-amber-800",
     bg:     "bg-amber-500/10",
     border: "border-amber-500/20",
   },
   critical: {
     dot:    "bg-rose-500",
-    text:   "text-rose-400",
+    text:   "text-rose-700",
     bg:     "bg-rose-500/10",
     border: "border-rose-500/20",
   },
@@ -88,7 +88,7 @@ const EventCard = memo(function EventCard({ event, isLast }: EventCardProps) {
           {event.icon}
         </div>
         {!isLast && (
-          <div className="mt-1 w-px flex-1 bg-white/[0.07]" />
+          <div className="mt-1 w-px flex-1 bg-muted" />
         )}
       </div>
 
@@ -96,7 +96,7 @@ const EventCard = memo(function EventCard({ event, isLast }: EventCardProps) {
       <div
         className={cn(
           "mb-4 flex-1 rounded-2xl border px-4 py-3",
-          "bg-white/[0.03]",
+          "bg-muted/60",
           styles.border,
         )}
       >
@@ -137,7 +137,7 @@ export function BusinessTimelineSkeleton() {
         <div key={i} className="flex gap-4">
           <div className="flex flex-col items-center">
             <Skeleton className="h-9 w-9 rounded-xl" />
-            {i < 3 && <div className="mt-1 w-px flex-1 bg-white/[0.07]" style={{ minHeight: 64 }} />}
+            {i < 3 && <div className="mt-1 w-px flex-1 bg-muted" style={{ minHeight: 64 }} />}
           </div>
           <div className="mb-4 flex-1">
             <Skeleton className="h-20 rounded-2xl" />
@@ -172,7 +172,7 @@ export const BusinessTimeline = memo(function BusinessTimeline({
           className,
         )}
       >
-        <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/[0.05] text-2xl">
+        <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-2xl">
           📖
         </div>
         <p className="text-sm font-semibold">No events yet</p>
@@ -197,7 +197,7 @@ export const BusinessTimeline = memo(function BusinessTimeline({
       {showViewAll && (
         <button
           onClick={onViewAll}
-          className="mt-1 w-full rounded-2xl border border-white/10 py-3 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary"
+          className="mt-1 w-full rounded-2xl border border-border py-3 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary"
         >
           View full timeline →
         </button>

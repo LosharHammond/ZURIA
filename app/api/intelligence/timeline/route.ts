@@ -19,7 +19,7 @@ import {
   buildTimelineFromTransactions,
   refreshTimeline,
 } from "@/lib/timeline";
-import type { Transaction, Debt } from "@/types/domain";
+import type { Business, Transaction, Debt } from "@/types/domain";
 
 export const dynamic = "force-dynamic";
 
@@ -53,8 +53,9 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Business not found" }, { status: 404 });
   }
 
-  const businessData = businessSnap.data() as { userId: string };
-  if (businessData.userId !== decoded.uid) {
+  // Registered businesses store their owner in `ownerId` (types/domain.ts).
+  const businessData = businessSnap.data() as Pick<Business, "ownerId">;
+  if (businessData.ownerId !== decoded.uid) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -68,7 +69,8 @@ export async function GET(req: Request) {
       db
         .collection(collections.transactions)
         .where("businessId", "==", businessId)
-        .where("createdAt", ">=", cutoff)
+        // createdAt is stored as a Firestore timestamp; compare with a Date.
+        .where("createdAt", ">=", new Date(cutoff))
         .orderBy("createdAt", "desc")
         .limit(300)
         .get(),
@@ -79,7 +81,12 @@ export async function GET(req: Request) {
         .get(),
     ]);
 
-    const transactions = txSnap.docs.map((d) => d.data() as Transaction);
+    const transactions = txSnap.docs
+      .map((d) => {
+        const data = d.data();
+        return { ...data, createdAt: data.createdAt?.toDate?.()?.toISOString() ?? data.createdAt } as Transaction;
+      })
+      .filter((t) => !t.deleted);
     const debts        = debtSnap.docs.map((d) => d.data() as Debt);
 
     if (transactions.length > 0) {

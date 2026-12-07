@@ -106,7 +106,7 @@ function MilestoneProgress({ balance, monthlyCount }: { balance: number; monthly
           <span className="text-xs font-bold text-foreground">{formatMoney(balance)}</span>
         </div>
         {/* Two-marker progress bar */}
-        <div className="relative h-3 rounded-full bg-white/[0.06] overflow-hidden">
+        <div className="relative h-3 rounded-full bg-muted overflow-hidden">
           <div
             className={`absolute inset-y-0 left-0 rounded-full transition-all duration-700 ${
               hitMilestone ? "bg-amber-400" : canWithdraw ? "bg-emerald-500" : "bg-primary"
@@ -120,10 +120,10 @@ function MilestoneProgress({ balance, monthlyCount }: { balance: number; monthly
           />
         </div>
         <div className="flex justify-between mt-1">
-          <span className={`text-[10px] font-semibold ${canWithdraw ? "text-emerald-400" : "text-muted-foreground"}`}>
+          <span className={`text-[10px] font-semibold ${canWithdraw ? "text-emerald-700" : "text-muted-foreground"}`}>
             {canWithdraw ? "✅ GHS 5 — can withdraw" : `GHS 5 withdraw (${10 - Math.ceil(balance / REFERRAL_REWARD)} more)`}
           </span>
-          <span className={`text-[10px] font-semibold ${hitMilestone ? "text-amber-400" : "text-muted-foreground"}`}>
+          <span className={`text-[10px] font-semibold ${hitMilestone ? "text-amber-800" : "text-muted-foreground"}`}>
             {hitMilestone ? "🏆 GHS 15 — milestone hit!" : `GHS 15 milestone (${MILESTONE_REFERRALS - Math.ceil(balance / REFERRAL_REWARD)} more)`}
           </span>
         </div>
@@ -135,7 +135,7 @@ function MilestoneProgress({ balance, monthlyCount }: { balance: number; monthly
           <span className="text-xs font-medium text-muted-foreground">Monthly referrals (this month)</span>
           <span className="text-xs font-bold text-foreground">{monthlyCount} / {MILESTONE_REFERRALS}</span>
         </div>
-        <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden">
+        <div className="h-2 rounded-full bg-muted overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-700 ${
               monthlyCount >= MILESTONE_REFERRALS ? "bg-amber-400" : "bg-indigo-500"
@@ -144,7 +144,7 @@ function MilestoneProgress({ balance, monthlyCount }: { balance: number; monthly
           />
         </div>
         {monthlyCount >= MILESTONE_REFERRALS ? (
-          <p className="mt-1 text-[10px] font-bold text-amber-400">🏆 30 referrals this month — Growth features unlocked!</p>
+          <p className="mt-1 text-[10px] font-bold text-amber-800">🏆 30 referrals this month — Growth features unlocked!</p>
         ) : (
           <p className="mt-1 text-[10px] text-muted-foreground">
             {MILESTONE_REFERRALS - monthlyCount} more this month → unlock Growth features FREE 🚀
@@ -172,12 +172,12 @@ function EarningsChoiceCard({ balance, monthlyCount, onWithdrawClick }: {
     return (
       <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.08] p-4 space-y-3">
         <div className="flex items-center gap-2">
-          <Star className="h-5 w-5 text-amber-400 fill-amber-400" />
-          <p className="font-bold text-amber-300">You&apos;ve hit the GHS 15 milestone!</p>
+          <Star className="h-5 w-5 text-amber-800 fill-amber-400" />
+          <p className="font-bold text-amber-800">You&apos;ve hit the GHS 15 milestone!</p>
         </div>
         <p className="text-sm text-muted-foreground leading-5">
           You referred {Math.floor(balance / REFERRAL_REWARD)}+ friends and earned{" "}
-          <span className="font-bold text-amber-300">{formatMoney(balance)}</span>!{" "}
+          <span className="font-bold text-amber-800">{formatMoney(balance)}</span>!{" "}
           Growth features are unlocked for you this month as a thank-you. 🎁
         </p>
         <Button onClick={onWithdrawClick} className="w-full bg-amber-500 hover:bg-amber-400 text-black font-bold">
@@ -192,12 +192,12 @@ function EarningsChoiceCard({ balance, monthlyCount, onWithdrawClick }: {
     return (
       <div className="space-y-3">
         <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4">
-          <p className="font-bold text-emerald-300 mb-1">💰 You can withdraw {formatMoney(balance)} now!</p>
+          <p className="font-bold text-emerald-700 mb-1">💰 You can withdraw {formatMoney(balance)} now!</p>
           <p className="text-sm text-muted-foreground leading-5">
             <span className="font-semibold text-foreground">Or</span> — hold on for just{" "}
-            <span className="font-bold text-amber-300">{referralsToMilestone} more referral{referralsToMilestone !== 1 ? "s" : ""}</span>{" "}
-            and you&apos;ll earn <span className="font-bold text-amber-300">{formatMoney(MILESTONE_BALANCE)}</span> total
-            {" "}+ unlock <span className="font-bold text-indigo-300">ZURIA Growth features FREE</span> for the rest of the month! 🚀
+            <span className="font-bold text-amber-800">{referralsToMilestone} more referral{referralsToMilestone !== 1 ? "s" : ""}</span>{" "}
+            and you&apos;ll earn <span className="font-bold text-amber-800">{formatMoney(MILESTONE_BALANCE)}</span> total
+            {" "}+ unlock <span className="font-bold text-indigo-700">ZURIA Growth features FREE</span> for the rest of the month! 🚀
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -207,7 +207,7 @@ function EarningsChoiceCard({ balance, monthlyCount, onWithdrawClick }: {
           </Button>
           <div className="flex items-center justify-center rounded-xl border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-center">
             <div>
-              <p className="text-[10px] font-bold text-amber-300">Hold for milestone</p>
+              <p className="text-[10px] font-bold text-amber-800">Hold for milestone</p>
               <p className="text-[10px] text-muted-foreground">{referralsToMilestone} more = GHS 15 + Growth</p>
             </div>
           </div>
@@ -226,7 +226,7 @@ function EarningsChoiceCard({ balance, monthlyCount, onWithdrawClick }: {
             : `You have ${formatMoney(balance)} — ${referralsToWithdraw} more referral${referralsToWithdraw !== 1 ? "s" : ""} to reach the ${formatMoney(WITHDRAWAL_THRESHOLD)} withdrawal minimum.`}
         </p>
         {balance > 0 && (
-          <div className="mt-2 h-2 w-full rounded-full bg-white/[0.06] overflow-hidden">
+          <div className="mt-2 h-2 w-full rounded-full bg-muted overflow-hidden">
             <div
               className="h-full rounded-full bg-primary transition-all"
               style={{ width: `${Math.min(100, (balance / WITHDRAWAL_THRESHOLD) * 100)}%` }}
@@ -237,11 +237,11 @@ function EarningsChoiceCard({ balance, monthlyCount, onWithdrawClick }: {
 
       {/* Strategy tip */}
       <div className="rounded-2xl border border-indigo-500/20 bg-indigo-500/5 p-3">
-        <p className="text-xs font-bold text-indigo-300 mb-1">🎯 Pro tip: aim for the big milestone</p>
+        <p className="text-xs font-bold text-indigo-700 mb-1">🎯 Pro tip: aim for the big milestone</p>
         <p className="text-xs text-muted-foreground leading-4">
           Refer just <span className="font-bold text-foreground">{Math.max(0, MILESTONE_REFERRALS - monthlyCount)} more people this month</span>{" "}
-          and you&apos;ll earn <span className="font-bold text-amber-300">{formatMoney(MILESTONE_BALANCE)}</span> total
-          {" "}+ unlock <span className="font-bold text-indigo-300">ZURIA Growth features FREE</span> for the whole month —
+          and you&apos;ll earn <span className="font-bold text-amber-800">{formatMoney(MILESTONE_BALANCE)}</span> total
+          {" "}+ unlock <span className="font-bold text-indigo-700">ZURIA Growth features FREE</span> for the whole month —
           worth <span className="font-bold text-foreground">GHS 25</span>!
         </p>
       </div>
@@ -361,7 +361,7 @@ export default function ReferralsPage() {
         <h1 className="mt-1 text-3xl font-black">Refer &amp; Earn</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Earn <span className="font-bold text-primary">{formatMoney(REFERRAL_REWARD)}</span> for every friend who joins ZURIA.
-          Reach <span className="font-bold text-amber-400">30 referrals</span> this month and unlock <span className="font-bold text-indigo-300">Growth features FREE!</span>
+          Reach <span className="font-bold text-amber-800">30 referrals</span> this month and unlock <span className="font-bold text-indigo-700">Growth features FREE!</span>
         </p>
       </div>
 
@@ -376,7 +376,7 @@ export default function ReferralsPage() {
               <p className="text-3xl font-black">{formatMoney(stats.balance)}</p>
               <p className="text-xs text-muted-foreground">Total earned</p>
             </div>
-            <div className="ml-auto flex items-center gap-2 rounded-2xl bg-white/[0.04] px-3 py-2">
+            <div className="ml-auto flex items-center gap-2 rounded-2xl bg-muted/60 px-3 py-2">
               <Users className="h-4 w-4 text-primary" />
               <span className="text-sm font-bold">{stats.count}</span>
               <span className="text-xs text-muted-foreground">joined</span>
@@ -396,11 +396,11 @@ export default function ReferralsPage() {
           <div className="space-y-3">
             {/* Goal 1: GHS 5 */}
             <div className="flex gap-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 p-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-base font-black text-emerald-400">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-base font-black text-emerald-700">
                 1
               </div>
               <div>
-                <p className="text-sm font-bold text-emerald-300">Earn GHS 5 → Withdraw cash 💵</p>
+                <p className="text-sm font-bold text-emerald-700">Earn GHS 5 → Withdraw cash 💵</p>
                 <p className="text-xs text-muted-foreground mt-0.5 leading-4">
                   Just <span className="font-semibold text-foreground">10 referrals</span> to reach the minimum.
                   Request a MoMo payout any time after that — processed within 24 hours.
@@ -410,16 +410,16 @@ export default function ReferralsPage() {
 
             {/* Goal 2: GHS 15 / 30 referrals */}
             <div className="flex gap-3 rounded-xl bg-amber-500/5 border border-amber-500/20 p-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-base font-black text-amber-400">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-base font-black text-amber-800">
                 2
               </div>
               <div>
-                <p className="text-sm font-bold text-amber-300">30 referrals → GHS 15 + Growth FREE 🚀</p>
+                <p className="text-sm font-bold text-amber-800">30 referrals → GHS 15 + Growth FREE 🚀</p>
                 <p className="text-xs text-muted-foreground mt-0.5 leading-4">
                   Hold until you refer <span className="font-semibold text-foreground">30 people this month</span> and you earn{" "}
-                  <span className="font-bold text-amber-300">GHS 15.00</span> cash{" "}
+                  <span className="font-bold text-amber-800">GHS 15.00</span> cash{" "}
                   <span className="font-bold">AND</span> unlock{" "}
-                  <span className="font-bold text-indigo-300">ZURIA Growth features free</span> until end of month —
+                  <span className="font-bold text-indigo-700">ZURIA Growth features free</span> until end of month —
                   monthly reports, AI insights, debt reminders, inventory alerts. Worth GHS 25!
                 </p>
               </div>
@@ -443,7 +443,7 @@ export default function ReferralsPage() {
           </div>
           <div className="space-y-3">
             {PROBLEMS.map(({ icon: Icon, problem, fix }) => (
-              <div key={problem} className="flex gap-3 rounded-xl bg-white/[0.03] p-3">
+              <div key={problem} className="flex gap-3 rounded-xl bg-muted/60 p-3">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-destructive/10">
                   <Icon className="h-4 w-4 text-destructive" />
                 </div>
@@ -463,7 +463,7 @@ export default function ReferralsPage() {
           <p className="text-xs font-semibold uppercase tracking-wide text-primary mb-3">What makes ZURIA special</p>
           <div className="grid grid-cols-2 gap-3">
             {BENEFITS.map(({ icon: Icon, label, desc }) => (
-              <div key={label} className="flex flex-col gap-1.5 rounded-xl bg-white/[0.03] p-3">
+              <div key={label} className="flex flex-col gap-1.5 rounded-xl bg-muted/60 p-3">
                 <Icon className="h-5 w-5 text-primary" />
                 <p className="text-sm font-bold leading-tight">{label}</p>
                 <p className="text-xs text-muted-foreground leading-snug">{desc}</p>
@@ -499,7 +499,7 @@ export default function ReferralsPage() {
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1 gap-2" onClick={copyMessage}>
                   {msgCopied
-                    ? <><CheckCircle className="h-4 w-4 text-green-400" /> Copied!</>
+                    ? <><CheckCircle className="h-4 w-4 text-green-700" /> Copied!</>
                     : <><Copy className="h-4 w-4" /> Copy message</>}
                 </Button>
                 <a
@@ -528,7 +528,7 @@ export default function ReferralsPage() {
             <div className="flex gap-2">
               <Input value={referralLink} readOnly className="text-xs" />
               <Button variant="outline" size="sm" onClick={copyLink} className="shrink-0" aria-label="Copy referral link">
-                {copied ? <CheckCircle className="h-4 w-4 text-green-400" /> : <Copy className="h-4 w-4" />}
+                {copied ? <CheckCircle className="h-4 w-4 text-green-700" /> : <Copy className="h-4 w-4" />}
               </Button>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
@@ -566,7 +566,7 @@ export default function ReferralsPage() {
         <h2 className="mb-3 font-bold">Withdraw earnings</h2>
 
         {hasPendingWithdrawal && (
-          <div className="flex items-center gap-2 text-sm text-amber-400 mb-3">
+          <div className="flex items-center gap-2 text-sm text-amber-800 mb-3">
             <Clock className="h-4 w-4 shrink-0" />
             <span>Your withdrawal is being processed — we&apos;ll send it to you very soon!</span>
           </div>
@@ -640,7 +640,7 @@ export default function ReferralsPage() {
           <h2 className="mb-3 font-bold">Withdrawal history</h2>
           <div className="space-y-2">
             {withdrawals.map((w) => (
-              <div key={w.id} className="flex items-center justify-between rounded-xl bg-white/[0.03] px-3 py-2">
+              <div key={w.id} className="flex items-center justify-between rounded-xl bg-muted/60 px-3 py-2">
                 <div>
                   <p className="text-sm font-semibold">{formatMoney(w.amount)}</p>
                   <p className="text-xs text-muted-foreground">
@@ -648,9 +648,9 @@ export default function ReferralsPage() {
                   </p>
                 </div>
                 <span className={`text-xs font-semibold ${
-                  w.status === "approved" ? "text-green-400" :
+                  w.status === "approved" ? "text-green-700" :
                   w.status === "failed" || w.status === "rejected" ? "text-destructive" :
-                  "text-amber-400"
+                  "text-amber-800"
                 }`}>
                   {w.status === "processing" ? "Sending…" :
                    w.status === "approved" ? "Paid ✓" :

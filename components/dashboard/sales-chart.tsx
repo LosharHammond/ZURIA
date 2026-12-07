@@ -28,32 +28,32 @@ export function SalesChart({ data }: { data: ChartPoint[] }) {
           <AreaChart data={data}>
             <defs>
               <linearGradient id="gradSales" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="5%" stopColor="#34d399" stopOpacity={0.4} />
-                <stop offset="95%" stopColor="#34d399" stopOpacity={0} />
+                <stop offset="5%" stopColor="#0B6E4F" stopOpacity={0.4} />
+                <stop offset="95%" stopColor="#0B6E4F" stopOpacity={0} />
               </linearGradient>
               <linearGradient id="gradExpenses" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.35} />
-                <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+                <stop offset="5%" stopColor="#B42318" stopOpacity={0.35} />
+                <stop offset="95%" stopColor="#B42318" stopOpacity={0} />
               </linearGradient>
               <linearGradient id="gradNet" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.35} />
-                <stop offset="95%" stopColor="#38bdf8" stopOpacity={0} />
+                <stop offset="5%" stopColor="#1F5F99" stopOpacity={0.35} />
+                <stop offset="95%" stopColor="#1F5F99" stopOpacity={0} />
               </linearGradient>
               <linearGradient id="gradBorr" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="5%" stopColor="#a78bfa" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="#a78bfa" stopOpacity={0} />
+                <stop offset="5%" stopColor="#7A5AA6" stopOpacity={0.3} />
+                <stop offset="95%" stopColor="#7A5AA6" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <XAxis dataKey="label" stroke="rgba(255,255,255,.4)" axisLine={false} tickLine={false} />
+            <XAxis dataKey="label" stroke="#55606A" axisLine={false} tickLine={false} />
             <YAxis hide />
             <Tooltip
-              contentStyle={{ background: "#0c1b1a", border: "1px solid rgba(255,255,255,.12)", borderRadius: 16 }}
+              contentStyle={{ background: "#FFFFFF", border: "1px solid #DCE1DA", borderRadius: 10, color: "#172026" }}
               formatter={(value: number, name: string) => [formatMoney(value), name === "net" ? "Net" : name.charAt(0).toUpperCase() + name.slice(1)]}
             />
-            <Area type="monotone" dataKey="sales" stroke="#34d399" fill="url(#gradSales)" strokeWidth={2.5} />
-            <Area type="monotone" dataKey="expenses" stroke="#f59e0b" fill="url(#gradExpenses)" strokeWidth={2.5} />
-            {hasNet && <Area type="monotone" dataKey="net" stroke="#38bdf8" fill="url(#gradNet)" strokeWidth={2} />}
-            {hasBorrowings && <Area type="monotone" dataKey="borrowings" stroke="#a78bfa" fill="url(#gradBorr)" strokeWidth={2} />}
+            <Area type="monotone" dataKey="sales" stroke="#0B6E4F" fill="url(#gradSales)" strokeWidth={2.5} />
+            <Area type="monotone" dataKey="expenses" stroke="#B42318" fill="url(#gradExpenses)" strokeWidth={2.5} />
+            {hasNet && <Area type="monotone" dataKey="net" stroke="#1F5F99" fill="url(#gradNet)" strokeWidth={2} />}
+            {hasBorrowings && <Area type="monotone" dataKey="borrowings" stroke="#7A5AA6" fill="url(#gradBorr)" strokeWidth={2} />}
           </AreaChart>
         </ResponsiveContainer>
       </div>

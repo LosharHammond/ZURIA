@@ -74,14 +74,14 @@ export const FinanceBreakdown = memo(function FinanceBreakdown(props: FinanceBre
         {rows.length > 0 && (
           <div className="space-y-2">
             {rows.map(({ icon: Icon, label, value, type }) => (
-              <div key={label} className="flex items-center justify-between rounded-2xl bg-white/[0.05] px-4 py-3">
+              <div key={label} className="flex items-center justify-between rounded-2xl bg-muted px-4 py-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/10">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-muted">
                     <Icon className="h-4 w-4 text-muted-foreground" />
                   </div>
                   <span className="text-sm text-muted-foreground">{label}</span>
                 </div>
-                <span className={`text-sm font-bold ${type === "in" ? "text-emerald-400" : "text-rose-400"}`}>
+                <span className={`text-sm font-bold ${type === "in" ? "text-emerald-700" : "text-rose-700"}`}>
                   {type === "in" ? "+" : "-"}{formatMoney(value)}
                 </span>
               </div>
@@ -90,12 +90,12 @@ export const FinanceBreakdown = memo(function FinanceBreakdown(props: FinanceBre
         )}
 
         {outstanding.length > 0 && (
-          <div className="mt-4 border-t border-white/10 pt-4 space-y-2">
+          <div className="mt-4 border-t border-border pt-4 space-y-2">
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Money still owed</p>
             {outstanding.map(({ label, value, type }) => (
               <div key={label} className="flex items-center justify-between px-1">
                 <span className="text-sm text-muted-foreground">{label}</span>
-                <span className={`text-sm font-bold ${type === "asset" ? "text-sky-400" : "text-amber-400"}`}>
+                <span className={`text-sm font-bold ${type === "asset" ? "text-sky-700" : "text-amber-800"}`}>
                   {formatMoney(value)}
                 </span>
               </div>

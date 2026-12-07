@@ -36,20 +36,7 @@ export async function handleTransactionCreated(params: {
   parserConfidence: number;
   usedAI: boolean;
 }): Promise<void> {
-  const { userId, businessId, transaction, parserConfidence } = params;
-
-  // 1. Low-confidence parse → trigger parser learning batch
-  if (parserConfidence < 0.6) {
-    try {
-      await enqueueJob(
-        "run_parser_learning",
-        { userId, businessId, transactionId: transaction.id },
-      );
-      logger.info("enqueued run_parser_learning", { transactionId: transaction.id, confidence: parserConfidence });
-    } catch (err) {
-      logger.warn("failed to enqueue run_parser_learning", { error: String(err) });
-    }
-  }
+  const { userId, businessId, transaction } = params;
 
   // 2. Debt records → recalculate risk score (delayed 30 s to let writes settle)
   // "debt" is the correct TransactionType for credit sales (customer owes you).

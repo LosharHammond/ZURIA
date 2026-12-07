@@ -3,161 +3,113 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Bell, Boxes, CrownIcon, Gift, HandCoins,
-  Home, PlusCircle, UserCircle, WifiOff, History,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { Bell, Boxes, Crown, Gift, HandCoins, History, Home, PenLine, UserCircle, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/stores/app-store";
-import { ServiceBanner } from "@/components/ui/service-banner";
-import { useOnlineSync } from "@/hooks/use-online-sync";
 
 const NAV_ITEMS = [
-  { href: "/dashboard",    label: "Home",         icon: Home        },
-  { href: "/transactions", label: "Record",        icon: PlusCircle  },
-  { href: "/debts",        label: "Debts",         icon: HandCoins   },
-  { href: "/inventory",    label: "Stock",         icon: Boxes       },
-  { href: "/timeline",     label: "Timeline",      icon: History     },
-  { href: "/referrals",    label: "Refer & Earn",  icon: Gift        },
-  { href: "/subscription", label: "Plan",          icon: CrownIcon   },
-  { href: "/profile",      label: "Profile",       icon: UserCircle  },
-  { href: "/notifications",label: "Notifications", icon: Bell        },
+  { href: "/dashboard",     label: "Today",          icon: Home },
+  { href: "/transactions",  label: "Record",         icon: PenLine },
+  { href: "/debts",         label: "Debts & loans",  icon: HandCoins },
+  { href: "/inventory",     label: "Stock",          icon: Boxes },
+  { href: "/timeline",      label: "Business story", icon: History },
+  { href: "/notifications", label: "Reminders",      icon: Bell },
+  { href: "/referrals",     label: "Refer & earn",   icon: Gift },
+  { href: "/subscription",  label: "Plan",           icon: Crown },
+  { href: "/profile",       label: "Profile",        icon: UserCircle },
 ];
 
-// Bottom nav items for mobile (max 5)
 const BOTTOM_NAV_ITEMS = [
-  { href: "/dashboard",    label: "Home",    icon: Home        },
-  { href: "/transactions", label: "Record",  icon: PlusCircle  },
-  { href: "/debts",        label: "Debts",   icon: HandCoins   },
-  { href: "/inventory",    label: "Stock",   icon: Boxes       },
-  { href: "/profile",      label: "Profile", icon: UserCircle  },
+  { href: "/dashboard",    label: "Today",   icon: Home },
+  { href: "/transactions", label: "Record",  icon: PenLine },
+  { href: "/debts",        label: "Debts",   icon: HandCoins },
+  { href: "/inventory",    label: "Stock",   icon: Boxes },
+  { href: "/profile",      label: "More",    icon: UserCircle },
 ];
 
+/** True while a text field has focus, so the bottom bar never covers it on a phone keyboard. */
+function useTyping() {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const isField = (el: EventTarget | null) =>
+      el instanceof HTMLElement && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !["checkbox", "radio", "button", "submit"].includes((el as HTMLInputElement).type)));
+    const onIn = (e: FocusEvent) => setTyping(isField(e.target));
+    const onOut = () => setTimeout(() => setTyping(isField(document.activeElement)), 0);
+    document.addEventListener("focusin", onIn);
+    document.addEventListener("focusout", onOut);
+    return () => { document.removeEventListener("focusin", onIn); document.removeEventListener("focusout", onOut); };
+  }, []);
+  return typing;
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  // Online/offline detection + offline queue flush on reconnect
-  useOnlineSync();
   const business = useAppStore((s) => s.business);
   const offline = useAppStore((s) => s.offline);
+  const typing = useTyping();
+  const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <div className="flex flex-1">
+    <div className="min-h-screen bg-background">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:shadow-panel">
+        Skip to content
+      </a>
 
-      {/* ── Left sidebar — hidden on mobile, visible on sm+ ───────────────── */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden sm:flex w-14 flex-col border-r border-white/10 bg-[#071514]/95 backdrop-blur-xl md:w-56">
-
-        {/* Logo / brand */}
-        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-3">
-          <Link href="/dashboard" className="flex items-center gap-3 min-w-0">
-            <Image src="/icon.svg" alt="ZURIA" width={36} height={36} className="shrink-0 rounded-[10px]" unoptimized />
-            <div className="hidden md:block min-w-0">
-              <span className="block text-sm font-bold tracking-[0.18em]">ZURIA</span>
-              <span className="block truncate text-[11px] text-muted-foreground leading-none">
-                {business?.name ?? "Business memory"}
-              </span>
-            </div>
-          </Link>
-        </div>
-
-        {/* Nav links */}
-        <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-2">
-          {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-            const active =
-              pathname === href || pathname.startsWith(href + "/");
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={cn(
-                  "flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-sm font-medium transition-all",
-                  active
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
-                )}
-              >
-                <Icon className="h-5 w-5 shrink-0" />
-                <span className="hidden md:block leading-none">{label}</span>
-              </Link>
-            );
-          })}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r bg-card md:flex">
+        <Link href="/dashboard" className="flex h-16 items-center gap-3 border-b px-4">
+          <Image src="/icon.svg" alt="" width={32} height={32} className="rounded-lg" unoptimized />
+          <span className="min-w-0">
+            <span className="block font-display text-base font-extrabold tracking-tight">ZURIA</span>
+            <span className="block truncate text-xs text-muted-foreground">{business?.name ?? "Your shop book"}</span>
+          </span>
+        </Link>
+        <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-3">
+          {NAV_ITEMS.map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href} aria-current={isActive(href) ? "page" : undefined}
+              className={cn("flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium",
+                isActive(href) ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+              <Icon className="h-5 w-5 shrink-0" aria-hidden />
+              {label}
+            </Link>
+          ))}
         </nav>
-
-        {/* Offline badge at bottom */}
         {offline && (
-          <div className="shrink-0 border-t border-white/10 px-3 py-3">
-            <span className="flex items-center gap-1.5 rounded-xl bg-secondary/15 px-2 py-1.5 text-xs text-secondary">
-              <WifiOff className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden md:block">Offline</span>
-            </span>
-          </div>
+          <p className="m-3 flex items-center gap-2 rounded-lg bg-amber-100 px-3 py-2 text-xs font-medium text-amber-900">
+            <WifiOff className="h-4 w-4" aria-hidden /> Offline — connect to save entries
+          </p>
         )}
       </aside>
 
-      {/* ── Main content area ─────────────────────────────────────────────── */}
-      {/* No left padding on mobile (sidebar hidden), sm:pl-14, md:pl-56     */}
-      <div className="flex min-h-screen flex-1 flex-col sm:pl-14 md:pl-56">
-        {/* Banner lives INSIDE the padded column so the fixed sidebar never covers it */}
-        <ServiceBanner />
-        <main className="flex-1 px-4 py-5 md:px-6 md:py-7">
-          {/* pb-20 on mobile so content isn't obscured by bottom nav */}
-          <div className="mx-auto max-w-3xl pb-20 sm:pb-0">
-            {children}
-          </div>
+      <div className="flex min-h-screen flex-col md:pl-60">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-card/95 px-4 md:hidden">
+          <Image src="/icon.svg" alt="" width={28} height={28} className="rounded-md" unoptimized />
+          <span className="min-w-0 flex-1 truncate font-display font-bold">{business?.name ?? "ZURIA"}</span>
+          {offline && <span className="flex items-center gap-1 rounded-md bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900"><WifiOff className="h-3.5 w-3.5" aria-hidden /> Offline</span>}
+          <Link href="/notifications" aria-label="Reminders" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted">
+            <Bell className="h-5 w-5" aria-hidden />
+          </Link>
+        </header>
+        <main id="main" className="flex-1 px-4 py-5 md:px-8 md:py-8">
+          <div className="mx-auto max-w-3xl pb-24 md:pb-0">{children}</div>
         </main>
       </div>
 
-      </div>{/* end flex row */}
-
-      {/* ── Mobile bottom navigation — sm:hidden ──────────────────────────── */}
-      <nav
-        aria-label="Mobile navigation"
-        className="fixed bottom-0 left-0 right-0 z-50 sm:hidden border-t border-white/10 bg-[#071514]/80 backdrop-blur-xl"
-      >
-        <div className="flex items-stretch">
+      <nav aria-label="Main" className={cn("fixed inset-x-0 bottom-0 z-50 border-t bg-card md:hidden", typing && "hidden")}>
+        <div className="flex">
           {BOTTOM_NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href || pathname.startsWith(href + "/");
-            const isRecord = href === "/transactions";
+            const active = isActive(href);
             return (
-              <Link
-                key={href}
-                href={href}
-                className={cn(
-                  "flex flex-1 flex-col items-center justify-center gap-1 py-2 transition-colors",
-                  active ? "text-primary" : "text-muted-foreground"
-                )}
-              >
-                {/* Record tab gets a pill accent */}
-                {isRecord ? (
-                  <span
-                    className={cn(
-                      "flex items-center justify-center rounded-full p-2.5 transition-colors",
-                      active
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-primary/20 text-primary"
-                    )}
-                  >
-                    <Icon className="h-5 w-5" />
-                  </span>
-                ) : (
-                  <span className="relative flex items-center justify-center">
-                    <Icon className="h-5 w-5" />
-                    {/* Active dot indicator */}
-                    {active && (
-                      <span className="absolute -bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-primary" />
-                    )}
-                  </span>
-                )}
-                <span className={cn("text-[10px] font-medium leading-none", isRecord && !active && "text-primary")}>
-                  {label}
-                </span>
+              <Link key={href} href={href} aria-current={active ? "page" : undefined}
+                className={cn("flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium",
+                  active ? "text-primary" : "text-muted-foreground")}>
+                <Icon className={cn("h-5 w-5", active && "stroke-[2.5]")} aria-hidden />
+                {label}
               </Link>
             );
           })}
         </div>
-        {/* Safe area spacer for phones with home indicator */}
-        <div className="h-safe-area-inset-bottom" style={{ height: "env(safe-area-inset-bottom, 0px)" }} />
+        <div style={{ height: "env(safe-area-inset-bottom, 0px)" }} />
       </nav>
     </div>
   );

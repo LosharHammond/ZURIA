@@ -106,7 +106,7 @@ export function PaystackButton({
       </Button>
 
       {errorMsg && (
-        <p className="flex items-start gap-1.5 text-xs text-red-400">
+        <p className="flex items-start gap-1.5 text-xs text-red-700">
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           {errorMsg}
         </p>

@@ -2,273 +2,147 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Banknote,
-  HandCoins,
-  History,
-  MessageCircle,
-  PiggyBank,
-  ShoppingBag,
-  TrendingUp,
-  UserPlus,
-  Wallet,
-} from "lucide-react";
-import { DailySummaryCard } from "@/components/dashboard/daily-summary-card";
-import { HealthScore } from "@/components/dashboard/health-score";
-import { MetricCard } from "@/components/dashboard/metric-card";
-import { FinanceBreakdown } from "@/components/dashboard/finance-breakdown";
+import Link from "next/link";
+import { format } from "date-fns";
 import { TransactionComposer } from "@/components/transactions/transaction-composer";
 import { RecentActivity } from "@/components/transactions/recent-activity";
+import { HealthScore } from "@/components/dashboard/health-score";
+import { FinanceBreakdown } from "@/components/dashboard/finance-breakdown";
 import { BusinessTimeline, BusinessTimelineSkeleton } from "@/components/dashboard/business-timeline";
-import { Skeleton } from "@/components/ui/skeleton";
-
-// ── Lazy-load recharts (SalesChart) ─────────────────────────────────────────
-// recharts is ~180 kB (50 kB gzipped). Deferring it keeps the dashboard
-// interactive on first paint while the chart loads in the background.
-const SalesChart = dynamic(
-  () => import("@/components/dashboard/sales-chart").then((m) => ({ default: m.SalesChart })),
-  {
-    ssr: false,
-    loading: () => <Skeleton className="h-64" />,
-  }
-);
+import { ChatChannels } from "@/components/ui/service-banner";
+import { DashboardSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { useBusinessData } from "@/hooks/use-business-data";
-import { useAppStore } from "@/stores/app-store";
-import { formatMoney } from "@/lib/utils";
-import Link from "next/link";
-import { DashboardSkeleton } from "@/components/ui/skeleton";
-import type { BusinessCategory } from "@/types/domain";
+import { useAuth } from "@/providers/auth-provider";
+import { formatMoney, cn } from "@/lib/utils";
 import type { TimelineEvent } from "@/lib/timeline";
 
-function getSoldPrefix(cat?: BusinessCategory) {
-  if (cat === "barber" || cat === "salon") return "Cut hair ";
-  if (cat === "food" || cat === "restaurant") return "Sold food ";
-  if (cat === "momo") return "Received ";
-  return "Sold ";
+// recharts is large; load it after the record box is usable.
+const SalesChart = dynamic(
+  () => import("@/components/dashboard/sales-chart").then((m) => ({ default: m.SalesChart })),
+  { ssr: false, loading: () => <Skeleton className="h-64" /> },
+);
+
+function Figure({ label, value, tone }: { label: string; value: number; tone?: "in" | "out" | "net" }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className={cn("mt-0.5 break-words font-display text-xl font-bold tabular sm:text-2xl",
+        tone === "in" && "text-money-in", tone === "out" && "text-money-out", tone === "net" && value < 0 && "text-money-out")}>
+        {formatMoney(value)}
+      </dd>
+    </div>
+  );
 }
 
 export default function DashboardPage() {
   const data = useBusinessData();
-  const business      = useAppStore((s) => s.business);
-  const category      = useAppStore((s) => s.business?.category);
-  const effectivePlan = useAppStore((s) => s.user?.subscriptionPlan ?? "free");
-  const waNumber      = process.env.NEXT_PUBLIC_WA_NUMBER;
-  const [composerPrefill, setComposerPrefill] = useState("");
-  const [timelineEvents, setTimelineEvents]   = useState<TimelineEvent[]>([]);
+  const { firebaseUser } = useAuth();
+  const [timelineEvents, setTimelineEvents] = useState<TimelineEvent[]>([]);
   const [timelineLoading, setTimelineLoading] = useState(false);
 
+  const businessId = data.business?.id;
   useEffect(() => {
-    if (!business?.id || data.loading) return;
+    if (!businessId || data.loading || !firebaseUser) return;
     let cancelled = false;
     setTimelineLoading(true);
-    fetch(`/api/intelligence/timeline?businessId=${business.id}&days=14`)
-      .then((r) => r.ok ? r.json() : Promise.resolve([]))
-      .then((events: TimelineEvent[]) => {
-        if (!cancelled) setTimelineEvents(events.slice(0, 4));
-      })
-      .catch(() => {/* non-fatal */})
+    firebaseUser.getIdToken()
+      .then((token) => fetch(`/api/intelligence/timeline?businessId=${businessId}&days=14`, { headers: { Authorization: `Bearer ${token}` } }))
+      .then((r) => (r.ok ? r.json() : []))
+      .then((events: TimelineEvent[]) => { if (!cancelled) setTimelineEvents(events.slice(0, 4)); })
+      .catch(() => { /* the story is optional on this page */ })
       .finally(() => { if (!cancelled) setTimelineLoading(false); });
     return () => { cancelled = true; };
-  }, [business?.id, data.loading]);
+  }, [businessId, data.loading, firebaseUser]);
 
   if (data.loading) return <DashboardSkeleton />;
 
-  const netVariant = data.netPosition >= 0 ? "positive" : "negative";
-  const hasBorrowingActivity = data.borrowingsIn > 0 || data.borrowingsOut > 0 || data.loansTaken > 0 || data.loansGiven > 0;
+  const owedToYou = data.debtOwed + data.loansGiven;
+  const firstName = data.user?.ownerName?.split(" ")[0];
 
   return (
-    <div className="space-y-6">
-      {/* ── Welcome header ── */}
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-sm text-primary">Welcome back, {data.user?.ownerName ?? "friend"}</p>
-          <h1 className="mt-1 text-3xl font-black md:text-5xl">{data.business?.name ?? "Your business"}</h1>
-        </div>
-        {waNumber && (
-          <Link
-            href={`https://wa.me/${waNumber}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex flex-col items-center gap-1.5 rounded-2xl bg-[#25D366]/15 px-4 py-3 text-[#25D366] transition-all active:scale-95 hover:bg-[#25D366]/25 shrink-0"
-          >
-            <MessageCircle className="h-5 w-5" />
-            <span className="text-[10px] font-semibold">WhatsApp</span>
-          </Link>
-        )}
-      </div>
+    <div className="space-y-8">
+      <header>
+        <p className="text-sm text-muted-foreground">{format(new Date(), "EEEE d MMMM")}{firstName ? ` · Hello, ${firstName}` : ""}</p>
+        <h1 className="sr-only">Today at {data.business?.name ?? "your business"}</h1>
+      </header>
 
-      {/* ── Quick action chips ── */}
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setComposerPrefill(getSoldPrefix(category))}
-          className="flex items-center gap-2 rounded-full bg-emerald-400/15 px-4 py-2 text-sm font-semibold text-emerald-400 transition-all hover:bg-emerald-400/25 active:scale-95"
-        >
-          <ShoppingBag className="h-4 w-4" /> Record a sale
-        </button>
-        <button
-          type="button"
-          onClick={() => setComposerPrefill("Paid ")}
-          className="flex items-center gap-2 rounded-full bg-rose-400/15 px-4 py-2 text-sm font-semibold text-rose-400 transition-all hover:bg-rose-400/25 active:scale-95"
-        >
-          <Wallet className="h-4 w-4" /> Record expense
-        </button>
-        <button
-          type="button"
-          onClick={() => setComposerPrefill("Ama owes me ")}
-          className="flex items-center gap-2 rounded-full bg-amber-400/15 px-4 py-2 text-sm font-semibold text-amber-400 transition-all hover:bg-amber-400/25 active:scale-95"
-        >
-          <UserPlus className="h-4 w-4" /> Customer owes me
-        </button>
-      </div>
+      <TransactionComposer />
 
-      {/* ── Primary metrics (row 1) ── */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard
-          title="Money Received Today"
-          value={formatMoney(data.moneyIn)}
-          detail="All money that came in"
-          icon={ArrowUpRight}
-          variant="positive"
-          delay={0}
-        />
-        <MetricCard
-          title="Money Spent Today"
-          value={formatMoney(data.moneyOut)}
-          detail="All money that went out"
-          icon={ArrowDownLeft}
-          variant="negative"
-          delay={0.05}
-        />
-        <MetricCard
-          title="What You Made"
-          value={formatMoney(data.netPosition)}
-          detail="After earning and spending"
-          icon={TrendingUp}
-          variant={netVariant}
-          delay={0.1}
-        />
-        <MetricCard
-          title="Customers Still Owe You"
-          value={formatMoney(data.debtOwed)}
-          detail="People who bought on credit"
-          icon={HandCoins}
-          variant="warning"
-          delay={0.15}
-        />
-      </div>
-
-      {/* ── Secondary metrics (row 2) — show only when relevant ── */}
-      {(data.salesToday > 0 || data.salaryCosts > 0 || hasBorrowingActivity) && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <MetricCard
-            title="Sales Today"
-            value={formatMoney(data.salesToday)}
-            detail="From selling your goods"
-            icon={Banknote}
-            variant="positive"
-            delay={0.2}
-          />
-          <MetricCard
-            title="Money Spent Running Shop"
-            value={formatMoney(data.expensesToday + data.stockCosts + data.salaryCosts + data.taxCosts + data.fixedCosts)}
-            detail="Bills, goods & workers"
-            icon={Wallet}
-            variant="negative"
-            delay={0.25}
-          />
-          {data.loansTaken > 0 && (
-            <MetricCard
-              title="You Still Owe"
-              value={formatMoney(data.loansTaken)}
-              detail="Loan you need to pay back"
-              icon={PiggyBank}
-              variant="warning"
-              delay={0.3}
-            />
-          )}
-          {data.loansGiven > 0 && (
-            <MetricCard
-              title="Others Owe You (Loan)"
-              value={formatMoney(data.loansGiven)}
-              detail="Money you lent out"
-              icon={HandCoins}
-              variant="neutral"
-              delay={0.35}
-            />
-          )}
-        </div>
+      {data.error && (
+        <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+          Your records couldn&apos;t be loaded. Check your connection and{" "}
+          <button type="button" className="font-semibold underline" onClick={() => data.refresh(true)}>try again</button>.
+        </p>
       )}
 
-      {/* ── Main content grid ── */}
-      <div className="grid gap-6 lg:grid-cols-[1.05fr_.95fr]">
-        <div className="space-y-6">
-          <TransactionComposer
-            initialText={composerPrefill}
-            onInitialUsed={() => setComposerPrefill("")}
-          />
-          <SalesChart data={data.chartData} />
-        </div>
-        <div className="space-y-6">
-          <HealthScore
-            value={data.healthScore}
-            breakdown={data.healthScoreBreakdown}
-            plan={effectivePlan}
-          />
-          <DailySummaryCard summary={data.summary} ownerName={data.user?.ownerName} />
-        </div>
-      </div>
-
-      {/* ── Finance breakdown ── */}
-      <FinanceBreakdown
-        stockCosts={data.stockCosts}
-        salaryCosts={data.salaryCosts}
-        taxCosts={data.taxCosts}
-        fixedCosts={data.fixedCosts}
-        borrowingsIn={data.borrowingsIn}
-        borrowingsOut={data.borrowingsOut}
-        loanRepaymentsOut={data.loanRepaymentsOut}
-        loanCollectionsIn={data.loanCollectionsIn}
-        investmentsIn={data.investmentsIn}
-        withdrawalsOut={data.withdrawalsOut}
-        refundsIn={data.refundsIn}
-        refundsOut={data.refundsOut}
-        loansGiven={data.loansGiven}
-        loansTaken={data.loansTaken}
-      />
-
-      {/* ── Recent activity ── */}
-      <section>
-        <h2 className="mb-3 text-xl font-black">What happened recently</h2>
-        <RecentActivity transactions={data.transactions} />
+      <section aria-labelledby="today-h">
+        <h2 id="today-h" className="font-display text-xl font-bold">Today so far</h2>
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 rounded-xl border bg-card p-4 sm:grid-cols-4">
+          <Figure label="Money in" value={data.moneyIn} tone="in" />
+          <Figure label="Money out" value={data.moneyOut} tone="out" />
+          <Figure label="Difference" value={data.netPosition} tone="net" />
+          <Figure label="Sales" value={data.salesToday} />
+        </dl>
+        <p className="mt-2 text-xs text-muted-foreground">Stock received without a price is counted in Stock, not as money out.</p>
       </section>
 
-      {/* ── Business timeline preview ── */}
-      <section>
-        <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <History className="h-5 w-5 text-primary" />
-            <h2 className="text-xl font-black">Business story</h2>
+      {(owedToYou > 0 || data.loansTaken > 0) && (
+        <section aria-labelledby="owed-h" className="grid gap-3 sm:grid-cols-2">
+          <h2 id="owed-h" className="sr-only">Money owed</h2>
+          {owedToYou > 0 && (
+            <Link href="/debts" className="rounded-xl border bg-card p-4 hover:border-primary">
+              <p className="text-sm text-muted-foreground">People owe you</p>
+              <p className="mt-1 font-display text-2xl font-bold tabular">{formatMoney(owedToYou)}</p>
+              <p className="mt-1 text-sm font-medium text-primary underline-offset-4">See who owes you</p>
+            </Link>
+          )}
+          {data.loansTaken > 0 && (
+            <Link href="/debts" className="rounded-xl border bg-card p-4 hover:border-primary">
+              <p className="text-sm text-muted-foreground">You still owe on loans</p>
+              <p className="mt-1 font-display text-2xl font-bold tabular text-money-out">{formatMoney(data.loansTaken)}</p>
+              <p className="mt-1 text-sm font-medium text-primary">See your loans</p>
+            </Link>
+          )}
+        </section>
+      )}
+
+      <section aria-labelledby="recent-h">
+        <div className="flex items-baseline justify-between">
+          <h2 id="recent-h" className="font-display text-xl font-bold">Latest records</h2>
+          <Link href="/transactions" className="inline-flex min-h-11 items-center text-sm font-medium text-primary">All records</Link>
+        </div>
+        <div className="mt-2"><RecentActivity transactions={data.transactions} limit={6} /></div>
+      </section>
+
+      <section aria-labelledby="week-h" className="space-y-4">
+        <h2 id="week-h" className="font-display text-xl font-bold">This week</h2>
+        <SalesChart data={data.chartData} />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <HealthScore value={data.healthScore} breakdown={data.healthScoreBreakdown} plan={data.user?.subscriptionPlan ?? "free"} />
+          <FinanceBreakdown
+            stockCosts={data.stockCosts} salaryCosts={data.salaryCosts} taxCosts={data.taxCosts} fixedCosts={data.fixedCosts}
+            borrowingsIn={data.borrowingsIn} borrowingsOut={data.borrowingsOut} loanRepaymentsOut={data.loanRepaymentsOut}
+            loanCollectionsIn={data.loanCollectionsIn} investmentsIn={data.investmentsIn} withdrawalsOut={data.withdrawalsOut}
+            refundsIn={data.refundsIn} refundsOut={data.refundsOut} loansGiven={data.loansGiven} loansTaken={data.loansTaken}
+          />
+        </div>
+      </section>
+
+      {(timelineLoading || timelineEvents.length > 0) && (
+        <section aria-labelledby="story-h">
+          <div className="flex items-baseline justify-between">
+            <h2 id="story-h" className="font-display text-xl font-bold">Business story</h2>
+            <Link href="/timeline" className="inline-flex min-h-11 items-center text-sm font-medium text-primary">See the full story</Link>
           </div>
-          <Link
-            href="/timeline"
-            className="text-xs text-primary/80 hover:text-primary transition-colors"
-          >
-            View all →
-          </Link>
-        </div>
-        {timelineLoading ? (
-          <BusinessTimelineSkeleton />
-        ) : (
-          <BusinessTimeline
-            events={timelineEvents}
-            showViewAll={timelineEvents.length >= 4}
-            onViewAll={() => window.location.assign("/timeline")}
-          />
-        )}
-      </section>
+          <div className="mt-2">
+            {timelineLoading ? <BusinessTimelineSkeleton /> : (
+              <BusinessTimeline events={timelineEvents} showViewAll={false} onViewAll={() => window.location.assign("/timeline")} />
+            )}
+          </div>
+        </section>
+      )}
+
+      <ChatChannels />
     </div>
   );
 }

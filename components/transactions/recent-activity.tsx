@@ -1,175 +1,78 @@
 "use client";
 
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Banknote,
-  Building2,
-  CircleDollarSign,
-  CreditCard,
-  HandCoins,
-  Landmark,
-  PackageMinus,
-  PackagePlus,
-  PiggyBank,
-  RefreshCcw,
-  RotateCcw,
-  Shuffle,
-  Trash2,
-  UserCheck,
-  Wallet,
-} from "lucide-react";
-import { memo, useState, type ElementType } from "react";
-import type { Transaction, TransactionType } from "@/types/domain";
-import { MONEY_IN_TYPES, TRANSACTION_TYPE_LABELS } from "@/types/domain";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { formatMoney } from "@/lib/utils";
-import { deleteTransaction } from "@/lib/services/transaction-service";
-import { useAppStore } from "@/stores/app-store";
+import { memo, useState } from "react";
+import { BookOpen, Loader2, RotateCcw } from "lucide-react";
+import { format } from "date-fns";
+import type { Transaction } from "@/types/domain";
+import { useUndoTransaction } from "@/hooks/use-transaction-entry";
+import { KIND_LABEL, Money, QuantityChip } from "./entry-parts";
 
-const ICON_MAP: Record<TransactionType, ElementType> = {
-  sale: ArrowUpRight,
-  expense: ArrowDownLeft,
-  debt: HandCoins,
-  repayment: CircleDollarSign,
-  stock_purchase: PackagePlus,
-  cost: Building2,
-  salary: UserCheck,
-  tax: Landmark,
-  borrow_in: PiggyBank,
-  borrow_out: Wallet,
-  loan_repay_out: RotateCcw,
-  loan_collect_in: RefreshCcw,
-  investment: Banknote,
-  withdrawal: PackageMinus,
-  refund_out: CreditCard,
-  refund_in: PackagePlus,
-  transfer: Shuffle,
-};
+function Row({ transaction: t }: { transaction: Transaction }) {
+  const undo = useUndoTransaction();
+  const [confirming, setConfirming] = useState(false);
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const stockOnly = t.type === "stock_purchase" && t.amount === 0;
+  const when = (() => { try { return format(new Date(t.createdAt), "d MMM, HH:mm"); } catch { return ""; } })();
 
-const COLOR_MAP: Partial<Record<TransactionType, string>> = {
-  sale: "text-emerald-400",
-  repayment: "text-emerald-400",
-  loan_collect_in: "text-emerald-400",
-  investment: "text-sky-400",
-  refund_in: "text-sky-400",
-  borrow_in: "text-amber-400",
-  expense: "text-rose-400",
-  cost: "text-rose-400",
-  salary: "text-rose-400",
-  tax: "text-rose-400",
-  stock_purchase: "text-violet-400",
-  borrow_out: "text-amber-400",
-  loan_repay_out: "text-orange-400",
-  withdrawal: "text-orange-400",
-  refund_out: "text-orange-400",
-  transfer: "text-slate-400",
-  debt: "text-yellow-400",
-};
-
-// ─── Single transaction card with inline delete confirmation ─────────────────
-
-function TransactionCard({ transaction }: { transaction: Transaction }) {
-  const removeTransaction = useAppStore((s) => s.removeTransaction);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-
-  const Icon = ICON_MAP[transaction.type] ?? ArrowUpRight;
-  const stockOnly = transaction.type === "stock_purchase" && transaction.amount === 0 && !!transaction.quantity;
-  const isIn = MONEY_IN_TYPES.includes(transaction.type);
-  const colorClass = COLOR_MAP[transaction.type] ?? "text-primary";
-  const amountPrefix = isIn ? "+" : transaction.type === "debt" || transaction.type === "transfer" ? "" : "-";
-
-  async function handleDelete() {
-    setDeleting(true);
-    try {
-      await deleteTransaction(transaction.id, transaction);
-      removeTransaction(transaction.id);
-    } catch (err) {
-      console.error("[RecentActivity] delete failed:", err);
-      setDeleting(false);
-      setConfirmDelete(false);
-    }
-  }
-
-  if (confirmDelete) {
-    return (
-      <Card className="flex flex-col gap-3 p-4">
-        <p className="text-sm font-semibold">Delete this entry?</p>
-        <p className="text-xs text-muted-foreground leading-4">
-          <span className="font-medium text-foreground">
-            {stockOnly ? "Stock added" : TRANSACTION_TYPE_LABELS[transaction.type] ?? transaction.type.replace(/_/g, " ")}
-            {" · "}{formatMoney(transaction.amount)}
-          </span>
-          {" "}&mdash; {transaction.notes || transaction.productName || transaction.rawText || "entry"}.
-          {(transaction.type === "debt" || transaction.type === "repayment") && (
-            <> Debt balance will be reversed automatically.</>
-          )}
-          {(transaction.type === "sale" || transaction.type === "stock_purchase") && transaction.quantity && (
-            <> Inventory count will be reversed automatically.</>
-          )}
-        </p>
-        <div className="flex gap-2">
-          <button
-            onClick={handleDelete}
-            disabled={deleting}
-            className="flex-1 rounded-xl bg-destructive/15 py-2 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/25 disabled:opacity-50"
-          >
-            {deleting ? "Deleting…" : "Yes, delete"}
-          </button>
-          <button
-            onClick={() => setConfirmDelete(false)}
-            disabled={deleting}
-            className="flex-1 rounded-xl bg-white/[0.06] py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-white/[0.12] disabled:opacity-50"
-          >
-            Cancel
-          </button>
-        </div>
-      </Card>
-    );
+  async function confirmUndo() {
+    setWorking(true); setError(null);
+    try { await undo(t.id); }
+    catch (err) { setError(err instanceof Error ? err.message : "Couldn't undo this entry."); setWorking(false); setConfirming(false); }
   }
 
   return (
-    <Card className="flex items-center gap-3 p-4">
-      <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 ${colorClass}`}>
-        <Icon className="h-5 w-5" />
+    <li className="py-3">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="break-words font-medium">{t.productName ?? t.customerName ?? (t.notes || t.rawText)}</p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span>{stockOnly ? "Stock in" : KIND_LABEL[t.type] ?? t.type}</span>
+            {t.customerName && t.productName && <span>{t.customerName}</span>}
+            {when && <time dateTime={t.createdAt}>{when}</time>}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          {stockOnly ? <span className="text-xs text-muted-foreground">no money</span> : <Money amount={t.amount} type={t.type} />}
+          {t.quantity !== null && t.quantity > 0 && <QuantityChip quantity={t.quantity} unit={t.unit ?? undefined} />}
+        </div>
+        <button type="button" onClick={() => setConfirming(true)} aria-label={`Undo ${KIND_LABEL[t.type]} ${t.productName ?? t.customerName ?? ""}`}
+          className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
+          <RotateCcw className="h-4 w-4" aria-hidden />
+        </button>
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">
-          {transaction.notes || transaction.productName || transaction.rawText || "Transaction"}
-        </p>
-        <p className="text-xs capitalize text-muted-foreground">
-          {stockOnly ? "Stock added" : TRANSACTION_TYPE_LABELS[transaction.type] ?? transaction.type.replace(/_/g, " ")}
-          {transaction.customerName && ` · ${transaction.customerName}`}
-        </p>
-      </div>
-      <p className={`max-w-[40%] shrink-0 break-words text-right font-bold ${colorClass}`}>
-        {stockOnly ? `+${transaction.quantity} stock` : `${amountPrefix}${formatMoney(transaction.amount)}`}
-      </p>
-      <button
-        onClick={() => setConfirmDelete(true)}
-        aria-label="Delete entry"
-        className="ml-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-      >
-        <Trash2 className="h-4 w-4" />
-      </button>
-    </Card>
+      {confirming && (
+        <div className="mt-2 rounded-lg bg-muted p-3 text-sm" role="group" aria-label="Confirm undo">
+          <p>Undo this entry? Stock, debts and loans it changed are restored. It stays in your history as undone.</p>
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={confirmUndo} disabled={working}
+              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-destructive px-3 font-semibold text-destructive-foreground disabled:opacity-60">
+              {working && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Undo entry
+            </button>
+            <button type="button" onClick={() => setConfirming(false)} disabled={working}
+              className="h-11 flex-1 rounded-lg border bg-card px-3 font-semibold">Keep it</button>
+          </div>
+        </div>
+      )}
+      {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
+    </li>
   );
 }
 
-// ─── List ─────────────────────────────────────────────────────────────────────
-
-export const RecentActivity = memo(function RecentActivity({ transactions }: { transactions: Transaction[] }) {
-  if (!transactions.length) {
-    return <EmptyState icon={CircleDollarSign} title="Nothing recorded yet" message="Type what happened in your shop — your records will appear here." />;
+export const RecentActivity = memo(function RecentActivity({ transactions, limit = 20 }: { transactions: Transaction[]; limit?: number }) {
+  const active = transactions.filter((t) => !t.deleted);
+  if (!active.length) {
+    return (
+      <div className="rounded-xl border border-dashed p-6 text-center">
+        <BookOpen className="mx-auto h-6 w-6 text-muted-foreground" aria-hidden />
+        <p className="mt-2 font-medium">No records yet</p>
+        <p className="mt-1 text-sm text-muted-foreground">Your first sale, stock delivery or expense will appear here.</p>
+      </div>
+    );
   }
-
   return (
-    <div className="space-y-3">
-      {transactions.slice(0, 20).map((transaction) => (
-        <TransactionCard key={transaction.id} transaction={transaction} />
-      ))}
-    </div>
+    <ul className="divide-y rounded-xl border bg-card px-4">
+      {active.slice(0, limit).map((t) => <Row key={t.id} transaction={t} />)}
+    </ul>
   );
 });

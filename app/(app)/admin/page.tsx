@@ -115,7 +115,7 @@ function useToasts() {
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
 
 function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-xl bg-white/[0.06] ${className}`} />;
+  return <div className={`animate-pulse rounded-xl bg-muted ${className}`} />;
 }
 
 function SkeletonStatCards() {
@@ -140,7 +140,7 @@ function SkeletonRows({ count = 5 }: { count?: number }) {
   return (
     <div className="space-y-2">
       {[...Array(count)].map((_, i) => (
-        <div key={i} className="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2.5">
+        <div key={i} className="flex items-center gap-3 rounded-xl bg-muted/60 px-3 py-2.5">
           <div className="flex-1 space-y-1.5">
             <Skeleton className="h-4 w-32" />
             <Skeleton className="h-3 w-48" />
@@ -188,10 +188,10 @@ function fmtDateShort(iso: string | null): string {
 }
 
 const PLAN_COLOURS: Record<string, string> = {
-  free:       "bg-white/[0.06] text-muted-foreground",
-  growth:     "bg-emerald-500/15 text-emerald-400",
-  pro:        "bg-indigo-500/15 text-indigo-400",
-  enterprise: "bg-amber-500/15 text-amber-400",
+  free:       "bg-muted text-muted-foreground",
+  growth:     "bg-emerald-500/15 text-emerald-700",
+  pro:        "bg-indigo-500/15 text-indigo-700",
+  enterprise: "bg-amber-500/15 text-amber-800",
 };
 
 const PLAN_ICONS: Record<string, React.ElementType> = {
@@ -204,7 +204,7 @@ const PLAN_ICONS: Record<string, React.ElementType> = {
 function PlanBadge({ plan }: { plan: string }) {
   const Icon = PLAN_ICONS[plan] ?? Zap;
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${PLAN_COLOURS[plan] ?? "bg-white/[0.06] text-muted-foreground"}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${PLAN_COLOURS[plan] ?? "bg-muted text-muted-foreground"}`}>
       <Icon className="h-3 w-3" />
       {plan}
     </span>
@@ -345,7 +345,7 @@ export default function AdminPage() {
             onClick={() => dismissToast(t.id)}
             className={`pointer-events-auto flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold shadow-xl cursor-pointer transition-all duration-300 ${
               t.type === "success"
-                ? "bg-emerald-500/20 border border-emerald-500/30 text-emerald-300"
+                ? "bg-emerald-500/20 border border-emerald-500/30 text-emerald-700"
                 : "bg-destructive/20 border border-destructive/30 text-destructive"
             }`}
           >
@@ -385,14 +385,14 @@ export default function AdminPage() {
               className={`relative flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition-all ${
                 isActive
                   ? "bg-primary/15 text-primary"
-                  : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
               <Icon className="h-4 w-4" />
               {tab.label}
               {tab.badge !== undefined && tab.badge > 0 && (
                 <span className={`rounded-full px-1.5 py-px text-[10px] font-bold ${
-                  isActive ? "bg-primary/30 text-primary" : "bg-white/[0.08] text-muted-foreground"
+                  isActive ? "bg-primary/30 text-primary" : "bg-muted text-muted-foreground"
                 }`}>
                   {tab.badge}
                 </span>
@@ -409,10 +409,10 @@ export default function AdminPage() {
           {/* ── System Tools ── */}
           <div className="grid gap-3 sm:grid-cols-2">
             <Link href="/admin/ai-monitoring">
-              <GlassCard className="cursor-pointer hover:bg-white/[0.06] transition-colors group">
+              <GlassCard className="cursor-pointer hover:bg-muted transition-colors group">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 group-hover:bg-emerald-500/20 transition-colors">
-                    <Server className="h-5 w-5 text-emerald-400" />
+                    <Server className="h-5 w-5 text-emerald-700" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-bold">AI System Monitor</p>
@@ -423,7 +423,7 @@ export default function AdminPage() {
               </GlassCard>
             </Link>
             <Link href="/admin/ai-console">
-              <GlassCard className="cursor-pointer hover:bg-white/[0.06] transition-colors group">
+              <GlassCard className="cursor-pointer hover:bg-muted transition-colors group">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 group-hover:bg-primary/20 transition-colors">
                     <MessageSquare className="h-5 w-5 text-primary" />
@@ -437,10 +437,10 @@ export default function AdminPage() {
               </GlassCard>
             </Link>
             <Link href="/admin/billing">
-              <GlassCard className="cursor-pointer hover:bg-white/[0.06] transition-colors group">
+              <GlassCard className="cursor-pointer hover:bg-muted transition-colors group">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 group-hover:bg-emerald-500/20 transition-colors">
-                    <CreditCard className="h-5 w-5 text-emerald-400" />
+                    <CreditCard className="h-5 w-5 text-emerald-700" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-bold">Billing Dashboard</p>
@@ -451,10 +451,10 @@ export default function AdminPage() {
               </GlassCard>
             </Link>
             <Link href="/admin/observability">
-              <GlassCard className="cursor-pointer hover:bg-white/[0.06] transition-colors group">
+              <GlassCard className="cursor-pointer hover:bg-muted transition-colors group">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10 group-hover:bg-amber-500/20 transition-colors">
-                    <Eye className="h-5 w-5 text-amber-400" />
+                    <Eye className="h-5 w-5 text-amber-800" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-bold">Observability Center</p>
@@ -471,14 +471,14 @@ export default function AdminPage() {
             <>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard icon={Users}       label="Total users"    value={stats.totals.users}        color="text-primary" />
-                <StatCard icon={Store}       label="Businesses"     value={stats.totals.businesses}   color="text-indigo-400" />
-                <StatCard icon={ReceiptText} label="Transactions"   value={stats.totals.transactions} color="text-emerald-400" />
+                <StatCard icon={Store}       label="Businesses"     value={stats.totals.businesses}   color="text-indigo-700" />
+                <StatCard icon={ReceiptText} label="Transactions"   value={stats.totals.transactions} color="text-emerald-700" />
                 <StatCard
                   icon={DollarSign}
                   label="Revenue collected"
                   value={`GH₵ ${stats.totals.revenueGHS.toFixed(2)}`}
                   subLabel={`${stats.totals.revenueCount} paid activations`}
-                  color="text-amber-400"
+                  color="text-amber-800"
                 />
               </div>
 
@@ -493,18 +493,18 @@ export default function AdminPage() {
                     const tier = SUBSCRIPTION_TIERS[plan];
                     const Icon = PLAN_ICONS[plan];
                     return (
-                      <div key={plan} className="rounded-xl bg-white/[0.03] p-3 space-y-2">
+                      <div key={plan} className="rounded-xl bg-muted/60 p-3 space-y-2">
                         <div className="flex items-center gap-2">
                           <Icon className={`h-4 w-4 ${PLAN_COLOURS[plan]?.split(" ")[1] ?? "text-muted-foreground"}`} />
                           <p className="text-xs font-semibold capitalize">{tier.brand}</p>
                         </div>
                         <p className="text-2xl font-black">{count}</p>
-                        <div className="h-1.5 rounded-full bg-white/[0.06]">
+                        <div className="h-1.5 rounded-full bg-muted">
                           <div
                             className={`h-full rounded-full transition-all duration-700 ${
                               plan === "enterprise" ? "bg-amber-400" :
                               plan === "pro" ? "bg-indigo-400" :
-                              plan === "growth" ? "bg-emerald-400" : "bg-white/20"
+                              plan === "growth" ? "bg-emerald-400" : "bg-muted"
                             }`}
                             style={{ width: `${pct}%` }}
                           />
@@ -520,7 +520,7 @@ export default function AdminPage() {
               {(stats.paymentClaims.length > 0 || stats.withdrawals.some((w) => w.status === "pending")) && (
                 <GlassCard>
                   <h2 className="mb-3 font-bold text-sm flex items-center gap-2">
-                    <Activity className="h-4 w-4 text-amber-400" />
+                    <Activity className="h-4 w-4 text-amber-800" />
                     Needs attention
                   </h2>
                   <div className="space-y-2">
@@ -530,12 +530,12 @@ export default function AdminPage() {
                         className="flex w-full items-center justify-between rounded-xl bg-amber-500/[0.07] border border-amber-500/20 px-3 py-2.5 text-left hover:bg-amber-500/[0.12] transition-colors"
                       >
                         <div className="flex items-center gap-2">
-                          <CreditCard className="h-4 w-4 text-amber-400" />
-                          <span className="text-sm font-semibold text-amber-300">
+                          <CreditCard className="h-4 w-4 text-amber-800" />
+                          <span className="text-sm font-semibold text-amber-800">
                             {stats.paymentClaims.length} pending payment {stats.paymentClaims.length === 1 ? "claim" : "claims"}
                           </span>
                         </div>
-                        <ChevronRight className="h-4 w-4 text-amber-400" />
+                        <ChevronRight className="h-4 w-4 text-amber-800" />
                       </button>
                     )}
                     {stats.withdrawals.filter((w) => w.status === "pending").length > 0 && (
@@ -578,10 +578,10 @@ export default function AdminPage() {
         <GlassCard>
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <CreditCard className="h-4 w-4 text-amber-400" />
+              <CreditCard className="h-4 w-4 text-amber-800" />
               <h2 className="font-bold">Pending payment claims</h2>
               {(stats?.paymentClaims.length ?? 0) > 0 && (
-                <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-bold text-amber-400">
+                <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-bold text-amber-800">
                   {stats!.paymentClaims.length}
                 </span>
               )}
@@ -597,7 +597,7 @@ export default function AdminPage() {
           ) : (
             <div className="space-y-3">
               <p className="text-xs text-muted-foreground">
-                These users sent <code className="rounded bg-white/[0.06] px-1">PAID [PLAN]</code> on WhatsApp.
+                These users sent <code className="rounded bg-muted px-1">PAID [PLAN]</code> on WhatsApp.
                 Verify their MoMo payment in your dashboard, then activate their plan below.
               </p>
               {stats.paymentClaims.map((claim) => {
@@ -612,12 +612,12 @@ export default function AdminPage() {
                             <p className="text-sm font-bold">{claim.ownerName}</p>
                             <PlanBadge plan={claim.plan} />
                             {claim.annual && (
-                              <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-400">Annual</span>
+                              <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-700">Annual</span>
                             )}
                           </div>
                           <p className="text-xs text-muted-foreground mt-0.5">{claim.phone} · {claim.businessName}</p>
                           <div className="flex flex-wrap gap-x-3 mt-1">
-                            <span className="text-xs font-semibold text-amber-300">
+                            <span className="text-xs font-semibold text-amber-800">
                               Expected: GH₵ {claim.amount.toFixed(2)}
                             </span>
                             <span className="text-xs text-muted-foreground">
@@ -663,7 +663,7 @@ export default function AdminPage() {
                           size="sm"
                           onClick={() => handleActivate(claim.userId, form.plan, form.days, claim.id)}
                           disabled={isActivating}
-                          className="h-8 gap-1.5 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border-amber-500/30"
+                          className="h-8 gap-1.5 bg-amber-500/20 text-amber-800 hover:bg-amber-500/30 border-amber-500/30"
                           variant="outline"
                         >
                           {isActivating
@@ -688,7 +688,7 @@ export default function AdminPage() {
               <ArrowDownToLine className="h-4 w-4 text-primary" />
               <h2 className="font-bold">Withdrawal requests</h2>
               {(stats?.withdrawals.filter((w) => w.status === "pending" || w.status === "processing").length ?? 0) > 0 && (
-                <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-bold text-amber-400">
+                <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-bold text-amber-800">
                   {stats!.withdrawals.filter((w) => w.status === "pending" || w.status === "processing").length}
                 </span>
               )}
@@ -710,7 +710,7 @@ export default function AdminPage() {
                   <div key={w.id} className={`rounded-xl border px-4 py-3 ${
                     isProcessing
                       ? "bg-indigo-500/[0.05] border-indigo-500/20"
-                      : "bg-white/[0.03] border-white/[0.05]"
+                      : "bg-muted/60 border-border"
                   }`}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
@@ -718,8 +718,8 @@ export default function AdminPage() {
                           <p className="text-sm font-bold">{formatMoney(w.amount)}</p>
                           <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                             w.status === "processing"
-                              ? "bg-indigo-500/15 text-indigo-400"
-                              : "bg-amber-500/15 text-amber-400"
+                              ? "bg-indigo-500/15 text-indigo-700"
+                              : "bg-amber-500/15 text-amber-800"
                           }`}>
                             {w.status}
                           </span>
@@ -730,7 +730,7 @@ export default function AdminPage() {
                         </p>
                         <p className="text-[10px] text-muted-foreground mt-0.5">Requested {fmtDate(w.createdAt)}</p>
                         {w.paystackTransferCode && (
-                          <p className="text-[10px] text-indigo-400 mt-0.5 font-mono">Paystack: {w.paystackTransferCode}</p>
+                          <p className="text-[10px] text-indigo-700 mt-0.5 font-mono">Paystack: {w.paystackTransferCode}</p>
                         )}
                       </div>
 
@@ -740,7 +740,7 @@ export default function AdminPage() {
                             size="sm"
                             onClick={() => handleWithdrawal(w.id, "approve")}
                             disabled={isBusy}
-                            className="h-8 gap-1.5 bg-green-500/20 text-green-400 hover:bg-green-500/30 border-green-500/30"
+                            className="h-8 gap-1.5 bg-green-500/20 text-green-700 hover:bg-green-500/30 border-green-500/30"
                             variant="outline"
                           >
                             {isApproving
@@ -781,14 +781,14 @@ export default function AdminPage() {
           ) : (
             <div className="space-y-1.5">
               {stats.transactions.map((t) => (
-                <div key={t.id} className="flex items-center justify-between rounded-xl bg-white/[0.03] px-3 py-2.5 gap-3">
+                <div key={t.id} className="flex items-center justify-between rounded-xl bg-muted/60 px-3 py-2.5 gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-medium truncate">
                         {(TRANSACTION_TYPE_LABELS as Record<string, string>)[t.type] ?? t.type}
                       </p>
                       {t.source === "whatsapp" && (
-                        <span className="flex items-center gap-0.5 shrink-0 text-[10px] text-green-400 font-semibold">
+                        <span className="flex items-center gap-0.5 shrink-0 text-[10px] text-green-700 font-semibold">
                           <Smartphone className="h-2.5 w-2.5" />WA
                         </span>
                       )}
@@ -801,7 +801,7 @@ export default function AdminPage() {
                   <div className="shrink-0 text-right">
                     <p className="text-sm font-bold">{formatMoney(t.amount)}</p>
                     {t.confidence !== null && (
-                      <p className={`text-[10px] ${t.confidence < 0.6 ? "text-amber-400" : "text-muted-foreground"}`}>
+                      <p className={`text-[10px] ${t.confidence < 0.6 ? "text-amber-800" : "text-muted-foreground"}`}>
                         {Math.round(t.confidence * 100)}% conf
                       </p>
                     )}
@@ -851,11 +851,11 @@ export default function AdminPage() {
                         <span className={`text-[10px] font-bold uppercase rounded-full px-1.5 py-0.5 ${
                           e.severity === "error"
                             ? "bg-destructive/20 text-destructive"
-                            : "bg-amber-500/20 text-amber-400"
+                            : "bg-amber-500/20 text-amber-800"
                         }`}>
                           {e.severity}
                         </span>
-                        <p className={`text-xs font-bold ${e.severity === "error" ? "text-destructive" : "text-amber-400"}`}>
+                        <p className={`text-xs font-bold ${e.severity === "error" ? "text-destructive" : "text-amber-800"}`}>
                           {e.context}
                         </p>
                       </div>
@@ -936,7 +936,7 @@ function UsersTabPanel({
             const waHref = rawPhone ? waLink(rawPhone) : null;
 
             return (
-              <div key={u.id} className="rounded-xl bg-white/[0.03] border border-white/[0.04]">
+              <div key={u.id} className="rounded-xl bg-muted/60 border border-border">
                 {/* User row */}
                 <div className="flex items-start justify-between gap-3 px-3 py-2.5">
                   <div className="min-w-0 flex-1">
@@ -944,7 +944,7 @@ function UsersTabPanel({
                       <p className="text-sm font-semibold">{u.ownerName}</p>
                       <PlanBadge plan={u.subscriptionPlan} />
                       {!u.onboardingComplete && (
-                        <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-400">Incomplete</span>
+                        <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800">Incomplete</span>
                       )}
                     </div>
 
@@ -960,7 +960,7 @@ function UsersTabPanel({
                             title="Copy phone number"
                           >
                             {copied === u.id
-                              ? <span className="text-[10px] text-emerald-400 font-semibold">Copied!</span>
+                              ? <span className="text-[10px] text-emerald-700 font-semibold">Copied!</span>
                               : <Copy className="h-3 w-3" />}
                           </button>
                           {waHref && (
@@ -997,7 +997,7 @@ function UsersTabPanel({
                         </span>
                       )}
                       {u.referralCount > 0 && (
-                        <span className="text-[10px] text-emerald-400">
+                        <span className="text-[10px] text-emerald-700">
                           {u.referralCount} referrals · GH₵ {u.referralBalance.toFixed(2)}
                         </span>
                       )}
@@ -1025,7 +1025,7 @@ function UsersTabPanel({
 
                 {/* Inline activation form */}
                 {showForm && (
-                  <div className="border-t border-white/[0.04] px-3 py-3 bg-white/[0.02]">
+                  <div className="border-t border-border px-3 py-3 bg-muted/60">
                     <p className="text-xs font-semibold text-primary mb-2">Activate subscription for {u.ownerName}</p>
                     <div className="flex flex-wrap gap-2 items-end">
                       <div>
@@ -1036,7 +1036,7 @@ function UsersTabPanel({
                             ...prev,
                             [u.id]: { ...prev[u.id]!, plan: e.target.value as SubscriptionPlan },
                           }))}
-                          className="rounded-lg bg-white/[0.06] border border-white/[0.08] px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+                          className="rounded-lg bg-muted border border-border px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
                         >
                           <option value="growth">Growth — GH₵25/mo</option>
                           <option value="pro">Pro — GH₵70/mo</option>
@@ -1051,7 +1051,7 @@ function UsersTabPanel({
                             ...prev,
                             [u.id]: { ...prev[u.id]!, days: Number(e.target.value) },
                           }))}
-                          className="rounded-lg bg-white/[0.06] border border-white/[0.08] px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+                          className="rounded-lg bg-muted border border-border px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
                         >
                           <option value={7}>7 days (trial)</option>
                           <option value={30}>30 days (monthly)</option>
@@ -1102,7 +1102,7 @@ function StatCard({
   return (
     <GlassCard>
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/[0.05]">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-muted">
           <Icon className={`h-5 w-5 ${color}`} />
         </div>
         <div>

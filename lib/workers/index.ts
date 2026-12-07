@@ -30,7 +30,6 @@ export type JobType =
   | "generate_report"
   | "recalculate_risk"
   | "refresh_timeline"
-  | "run_parser_learning"
   | "send_notification"
   | "refresh_business_intelligence"
   | "prune_memory"
@@ -56,7 +55,6 @@ export function getJobTypePriority(type: JobType): number {
     recalculate_risk: 3,
     refresh_timeline: 4,
     generate_report: 5,
-    run_parser_learning: 6,
     refresh_business_intelligence: 7,
     prune_memory: 8,
     run_reconciliation: 9,
@@ -112,12 +110,6 @@ export async function dispatchJob(job: QueueJob): Promise<void> {
       break;
     }
 
-    case "run_parser_learning": {
-      // Lazy import to avoid loading NLP dependencies until needed
-      const { analyzePatterns } = await import("@/lib/parser-learning/rule-generator");
-      await analyzePatterns();
-      break;
-    }
 
     case "send_notification": {
       const db = getAdminDb();
@@ -233,7 +225,6 @@ export async function enqueueJob(
     generate_report: "report_generation",
     recalculate_risk: "memory_refresh",
     refresh_timeline: "memory_refresh",
-    run_parser_learning: "parser_learning",
     send_notification: "notification_send",
     refresh_business_intelligence: "memory_refresh",
     prune_memory: "memory_refresh",

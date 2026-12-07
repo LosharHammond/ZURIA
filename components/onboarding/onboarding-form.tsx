@@ -246,7 +246,7 @@ export function OnboardingForm() {
         </Field>
 
         {/* PIN section */}
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+        <div className="rounded-2xl border border-border bg-muted/60 p-4">
           <div className="mb-2 flex items-center gap-2">
             <KeyRound className="h-4 w-4 text-primary" />
             <p className="text-sm font-bold">Your WhatsApp PIN</p>
@@ -281,8 +281,8 @@ export function OnboardingForm() {
           </div>
           {isPinWeak && (
             <div className="mt-2 flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
-              <p className="text-xs text-amber-400">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-800" />
+              <p className="text-xs text-amber-800">
                 That PIN is too easy to guess. Choose something random — not a sequence or repeated digit.
               </p>
             </div>

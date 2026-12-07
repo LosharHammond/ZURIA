@@ -21,8 +21,6 @@ import {
   isEventFresh,
 } from "@/lib/payments/webhook-processor";
 import { createMockDb, type MockDb } from "../helpers/firestore-mock";
-import { enforceEngineIsolation, isDuplicateLedgerEntry } from "@/lib/intelligence/engine-guard";
-import type { ClassifiedIntent } from "@/lib/intelligence/types";
 
 const mockDb = createMockDb();
 
@@ -279,99 +277,6 @@ describe("Replay Attack › Withdrawal Balance Restoration Replay", () => {
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // SECTION 4 — Engine Guard RULE 5: WhatsApp duplicate message replay
-// ═══════════════════════════════════════════════════════════════════════════════
-
-describe("Replay Attack › WhatsApp Message Replay (RULE 5)", () => {
-  function makeIntent(amount: number): ClassifiedIntent {
-    return {
-      intent: "LEDGER_ENGINE",
-      confidence: 0.90,
-      sub_intent: "sale",
-      entities: { person: null, amount, asset: "rice", action: "sold", direction: "in", plan: null, annual: false },
-      state: { active_flow: "ledger", should_trigger_ui: false, subscription_ui_suppressed: false },
-      requires_action: true,
-    };
-  }
-
-  function makeContext(lastText: string, secondsAgo: number) {
-    return {
-      lastIntent: "LEDGER_ENGINE" as const,
-      activeFlow: "ledger" as const,
-      lastPerson: null,
-      lastAmount: 100,
-      lastAsset: null,
-      lastTransactionSubIntent: "sale" as const,
-      lastTransactionId: "txn_001",
-      lastTransactionDesc: "sale of GHS 100",
-      conversationHistory: [],
-      pendingLimitNotification: null,
-      subscriptionUiShownAt: null,
-      pendingTransaction: null,
-      lastNormalizedText: lastText,
-      updatedAt: new Date(Date.now() - secondsAgo * 1000).toISOString(),
-    };
-  }
-
-  test("exact same message within 30s → RULE 5 dedup flag", () => {
-    const intent = makeIntent(100);
-    const ctx = makeContext("sold rice 100", 5);
-    const guard = enforceEngineIsolation(intent, ctx, null, "sold rice 100");
-    expect(isDuplicateLedgerEntry(guard)).toBe(true);
-  });
-
-  test("dedup flag sets confidence=0.0 (handler skips write)", () => {
-    const intent = makeIntent(100);
-    const ctx = makeContext("sold rice 100", 5);
-    const guard = enforceEngineIsolation(intent, ctx, null, "sold rice 100");
-    if (isDuplicateLedgerEntry(guard)) {
-      expect(guard.override?.confidence).toBe(0.0);
-    }
-  });
-
-  test("same message 31s later → NOT flagged (intentional re-entry allowed)", () => {
-    const intent = makeIntent(100);
-    const ctx = makeContext("sold rice 100", 31);
-    const guard = enforceEngineIsolation(intent, ctx, null, "sold rice 100");
-    expect(isDuplicateLedgerEntry(guard)).toBe(false);
-  });
-
-  test("same message 60s later → NOT flagged", () => {
-    const intent = makeIntent(100);
-    const ctx = makeContext("sold rice 100", 60);
-    const guard = enforceEngineIsolation(intent, ctx, null, "sold rice 100");
-    expect(isDuplicateLedgerEntry(guard)).toBe(false);
-  });
-
-  test("WhatsApp retries different text → NOT flagged as duplicate", () => {
-    const intent = makeIntent(200);
-    const ctx = makeContext("sold rice 100", 5);
-    const guard = enforceEngineIsolation(intent, ctx, null, "sold goods 200");
-    expect(isDuplicateLedgerEntry(guard)).toBe(false);
-  });
-
-  test("10 identical message replays within 30s: all but first flagged", () => {
-    const ctx = makeContext("sold rice 100", 2);
-    let firstSeen = false;
-    let dedupCount = 0;
-
-    for (let i = 0; i < 10; i++) {
-      const intent = makeIntent(100);
-      const guard = enforceEngineIsolation(intent, ctx, null, "sold rice 100");
-      if (isDuplicateLedgerEntry(guard)) {
-        dedupCount++;
-      } else {
-        firstSeen = true;
-      }
-    }
-
-    // All 10 identical messages within 30s should be flagged as duplicates
-    // (context never updates in this loop — all hit the same stored text)
-    expect(dedupCount).toBe(10);
-  });
-});
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// SECTION 5 — Cross-reference replay (using wrong reference for same user)
 // ═══════════════════════════════════════════════════════════════════════════════
 
 describe("Replay Attack › Cross-Reference Replay", () => {
