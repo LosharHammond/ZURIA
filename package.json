@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest --no-coverage",
     "test:all": "jest --no-coverage",
+    "test:emulator": "npx --yes firebase-tools@15 emulators:exec --only firestore --project demo-zuria-ledger \"jest __tests__/emulator --no-coverage\"",
+    "audit:quantity-money": "node scripts/audit-quantity-as-money.mjs",
     "project:guard": "node scripts/project-guard.mjs",
     "project:update-baseline": "node scripts/update-project-baseline.mjs",
     "regression:install-hooks": "node -e \"require('os').platform()==='win32' ? require('child_process').execSync('powershell -ExecutionPolicy Bypass -File scripts/install-hooks.ps1',{stdio:'inherit'}) : require('child_process').execSync('bash scripts/install-hooks.sh',{stdio:'inherit'})\"",

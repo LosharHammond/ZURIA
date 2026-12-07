@@ -1,59 +1,78 @@
 # ZURIA
 
-ZURIA is an AI-assisted business memory MVP for African SMEs.
+ZURIA helps small businesses in Ghana keep their shop book: stock received,
+sales, expenses, customer debts and loans, written in plain language on the
+web app, Telegram or WhatsApp (Twilio sandbox). Every entry is shown to the
+owner to check before it is saved.
+
+- Next.js 15 (App Router) on Vercel — production: https://zuria.vercel.app
+- Firebase Auth (phone + PIN) and Firestore
+- Groq for reading messages — the only language service (see below)
+
+How the pieces fit together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Run locally
 
-1. Copy `.env.example` to `.env.local` and add Firebase web app values.
-2. Enable Firebase Authentication with Phone provider.
-3. Create Firestore and deploy `firestore.rules` plus `firestore.indexes.json`.
-4. Run:
-
 ```bash
-npm install
-npm run dev
+npm ci
+cp .env.example .env.local   # fill in Firebase web + Admin values
+npm run dev                  # http://localhost:3000
 ```
 
-Open `http://localhost:3000`.
+Environment (see `.env.example` for the full list):
 
-## Core flows
+| Variable | Needed for |
+|---|---|
+| `NEXT_PUBLIC_FIREBASE_*` | Browser sign-in and reading records |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Server: saving entries, webhooks |
+| `GROQ_API_KEY` | Reading messages. Production/Preview keys are in Vercel. Use a **separate local key** in `.env.local`; never commit it or put it in `NEXT_PUBLIC_*`. |
+| `GROQ_ADVANCED_MODEL` | Model for entry interpretation (default `openai/gpt-oss-120b`) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` | Telegram bot |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_NUMBER` | WhatsApp sandbox |
+| `AUTH_SESSION_SECRET` | Signed session cookie (required in production) |
 
-- Phone OTP login with Firebase Auth.
-- Onboarding for owner, business category, location, and language.
-- Natural language transaction parser for sales, expenses, debts, repayments, and stock purchases.
-- Firestore-backed transactions, debts, inventory, summaries, and notifications.
-- IndexedDB offline queue with automatic sync when connectivity returns.
-- Mobile-first dashboard with daily summary, charts, health score, debts, stock alerts, and smart reminders.
+Without `GROQ_API_KEY` the app still runs: reports, help and undo work, and
+new entries show "ZURIA can't read messages right now — nothing was saved".
+It never falls back to guessing.
 
-## Conversational AI: Groq
+### Groq models and cost
 
-Telegram and the Twilio WhatsApp sandbox share Groq as their sole conversational
-AI provider. Set `GROQ_API_KEY` on the server using a Groq **Free Plan** account.
-The defaults are `openai/gpt-oss-20b` (fast) and `openai/gpt-oss-120b` (advanced);
-these are open-weight models served by Groq, not the OpenAI API. Override them
-with `GROQ_FAST_MODEL` / `GROQ_ADVANCED_MODEL` when needed.
+`openai/gpt-oss-120b` and `openai/gpt-oss-20b` are open-weight models hosted
+by Groq (not the OpenAI API). Groq's docs list both as production models
+with strict JSON-schema structured output. Whether use is free depends on
+the **Groq account's plan and quotas**, not on the model ID; this code never
+upgrades billing. Groq's published base limits for these models are small
+(on the order of 30 requests/min and 8K tokens/min); a busy account can hit
+them, in which case owners see "ZURIA is busy — try again in a minute" and
+nothing is saved. Check the account's limits page before launch.
 
-There is no local/custom inference provider or alternate paid API in the
-conversation provider selection. Transaction validation and ledger calculations
-remain deterministic. Existing handler replies remain available for missing
-credentials, quota exhaustion, or API outages. Help, onboarding and other
-structured operational messages also keep their existing templates.
+## Checks
 
-A model ID cannot enforce free billing: keep the Groq account on Free Plan.
-Limits are shared across the account; see
-[Groq's current limits](https://console.groq.com/docs/rate-limits).
-Quota and authentication errors are not retried. Never expose the key in
-`NEXT_PUBLIC_*` variables or commit a real key.
+```bash
+npm test               # unit + integration tests (mocked Groq, in-memory Firestore mock)
+npm run typecheck
+npm run lint
+npm run build
+npm run test:emulator  # ledger against the real Firestore emulator (needs Java)
+```
 
-## Reviewing website entries
+The in-memory Firestore used by `npm test` is a **mock** that models
+transactions and contention; it is not Firestore. `npm run test:emulator`
+runs the ledger against the official emulator.
 
-The dashboard and Transactions page review natural-language entries through the
-server-side Groq API. Each action is shown separately before saving. Missing
-prices and stock units require clarification. Stock receipts without a stated
-cost change inventory without creating a cash expense.
+## Data safety
 
-Website entry review requires an internet connection. The message stays in the
-entry box when review fails. Saving a reviewed group commits the transactions,
-inventory, debts and loans together; retries reuse an idempotency receipt.
-Measurements use separate inventory names (for example `gari (kg)` and
-`gari (bags)`) and are never converted automatically.
+- Ledger records (transactions, stock, debts, loans) are written **only on
+  the server**, atomically, with idempotency receipts. Firestore rules deny
+  client writes to them — deploy `firestore.rules` with this release.
+- Undo keeps records (marked `deleted`) and restores balances; nothing is
+  hard-deleted.
+- `npm run audit:quantity-money` lists **for review only** existing entries
+  whose amount looks like a quantity (the old "sold 34 soap" → GH₵34 bug).
+  It changes nothing.
+
+## UI preview
+
+`/ui-preview` (development only) renders the signed-in screens with sample
+data and a simulated server, for checking layouts at phone widths. It returns
+404 in production unless `ZURIA_UI_PREVIEW=1`.

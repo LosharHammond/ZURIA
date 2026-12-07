@@ -1,13 +1,31 @@
 # ZURIA WhatsApp Integration — Twilio Setup
 
+## Status
+
+WhatsApp runs on the **Twilio WhatsApp sandbox** (test service). It works for
+phones that have joined the sandbox, but it is not an approved production
+WhatsApp Business integration. Each phone must send the join code first and
+re-join after 72 hours without messages.
+
 ## How it works
 
-Users send WhatsApp messages to your Twilio number.
-ZURIA reads the message, saves data to Firestore, and replies instantly.
+Users send WhatsApp messages to the sandbox number. After PIN sign-in, every
+message goes through the same flow as Telegram and the website
+(see `docs/ARCHITECTURE.md`):
 
-**Examples:**
 | User sends | ZURIA does |
 |---|---|
+| "Sold 3 soap at 20 cedis each" | Shows the entry (3 pcs, GH₵60) and asks *YES* to save |
+| "Sold 34 soap" | Asks for the total — 34 is a count, never GH₵34 |
+| "Received 234 gari" | Asks for the unit (bags, kg…) before saving stock |
+| "Ama owes me 200 cedis" | Shows a debt for Ama; saves after *YES* |
+| "YES" / "NO" | Saves or cancels the entry being reviewed |
+| "undo" | Offers to reverse the last saved entry |
+| "balance", "debts", "loans", "stock", "help" | Reports and help (work even if Groq is down) |
+
+Nothing is saved until the owner replies *YES* to a complete review.
+
+---|---|
 | "Sold rice 120" | Saves sale → replies with confirmation + today's total |
 | "Ama owes me 200" | Creates debt record for Ama |
 | "Kojo paid 100" | Records repayment, updates balance |

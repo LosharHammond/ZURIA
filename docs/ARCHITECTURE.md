@@ -1,0 +1,114 @@
+# How ZURIA records an entry
+
+One flow serves the website, Telegram and WhatsApp. Language interpretation,
+review and saving are separate steps, and only the last one writes.
+
+```
+ owner's words ──► interpret (Groq) ──► review (deterministic) ──► confirm ──► commit (atomic)
+                   lib/transactions/     lib/transactions/          owner       lib/ledger/
+                   interpret-entry.ts    entry-plan.ts              (Save/YES)  core.ts + firestore.ts
+```
+
+## 1. Interpret — Groq only
+
+`interpretMessage()` sends the draft text (original message plus any answer
+lines), the questions already asked, and for chats a short history to Groq
+with **strict JSON-schema output** (`planJsonSchema`). The model proposes:
+
+- `kind`: record, query (reports), command (help, undo, YES/NO…), or chat;
+- `clauses`: the message split into exact substrings with a role;
+- `actions`: typed actions that point at the clauses they came from, with
+  `quantity`/`unit` kept apart from `amount`/`unitPrice`;
+- `questions` for anything ambiguous.
+
+Timeouts and retries are bounded (`groqStructured`: 2 attempts inside a
+12–14 s deadline; 429 and auth errors are not retried). On any failure the
+caller shows a clear message, keeps the draft and saves nothing. There is no
+rule-based fallback.
+
+## 2. Review — deterministic
+
+`reviewPlan(text, plan)` checks the proposal against the owner's own words
+and turns every problem into a question:
+
+- every clause must be found in the text, in order; uncovered words other
+  than linking words become a question; every action/detail clause must be
+  used — nothing is silently dropped;
+- every number must be written in the action's own clauses; one written
+  number cannot be both a count and money;
+- a number written before the item or a unit ("sold 34 soap", "add 45 oil")
+  is a count, never money, whatever its size;
+- totals from unit prices are computed here (3 × GH₵20 = GH₵60);
+- money is GHS only; foreign currency is never relabelled;
+- units must be written, except a count directly before a countable item
+  ("34 soap" = 34 pcs); goods sold by measure (gari, oil, rice…) always need
+  a unit; units are never converted (`gari (kg)` and `gari (bags)` are
+  separate stock items);
+- debts and loans need a named person from the message;
+- "change" is always clarified unless an answer line explains it.
+
+Only a review with no questions (`ready`) can be saved. Saving re-runs the
+review on the server, so a stale or edited proposal cannot add numbers.
+
+## 3. Commit — atomic ledger
+
+`lib/ledger/core.ts` holds the business rules as pure functions
+(`applyEntry`, `reverseTransactions`); `lib/ledger/firestore.ts` runs them
+inside one Firestore transaction:
+
+1. read the idempotency receipt and the business; require
+   `business.ownerId === uid` (registered businesses use `ownerId`, see
+   `types/domain.ts`);
+2. read stock, debts and loans for the business (plus the deterministic IDs
+   new records would use, so concurrent creators conflict and retry);
+3. apply all actions; any failure (insufficient stock, overpayment,
+   ambiguous duplicate records) rejects the whole entry — zero partial
+   effects;
+4. write transactions, balances and the receipt together.
+
+The receipt key is `sha256(uid:requestId)`. Retries, webhook redeliveries
+and double-clicks reuse the request ID and get the original result; a new
+request with identical text is a new entry. Undo (`reverseEntry`) is also
+atomic and idempotent, keeps the transactions (marked `deleted`), restores
+balances, and refuses impossible reversals (e.g. undoing a delivery whose
+goods were already sold). All readers exclude `deleted` transactions.
+
+Stock received without a price is saved with amount 0: it changes stock,
+never cash totals. A sale of a product with no stock record is saved and
+reported as "stock not tracked"; a sale of a tracked product can never take
+stock below zero.
+
+## Channels
+
+| | Website | Telegram | WhatsApp (Twilio sandbox) |
+|---|---|---|---|
+| Identity | Firebase ID token | chat linked by phone + PIN (`telegram_links`) | phone + PIN session (`whatsapp_sessions`) |
+| Entry point | `POST /api/transactions/entry` (`review`/`save`/`undo`) | `lib/telegram/handler.ts` | `lib/whatsapp/handler.ts` |
+| Shared code | review + ledger | `lib/conversation/turn.ts` | `lib/conversation/turn.ts` |
+| Request ID | browser UUID kept across retries | draft ID | draft ID |
+| Webhook dedupe | — | `update_id` | `MessageSid` |
+
+`handleTurn()` keeps a per-chat draft in `conversation_states`: answers are
+appended to the same draft, a complete review asks for *YES*, and while
+questions are open "yes"/"no" are treated as answers (only *cancel*
+discards). A small fixed menu (yes/no/cancel, help, undo, lock, balance,
+debts, loans, stock, reports, subscribe) works without Groq. Reports are
+built from stored records by the existing formatters; the model never writes
+figures, and chat replies that claim saving or quote amounts are replaced.
+
+## Removed
+
+The previous rule-based engine — intent classifier, response engine,
+multi-intent parser, Ghanaian normaliser, shadow learner, engine guard,
+confidence tiers, parser learning, AI orchestrator/pipeline, ontology,
+emotional/voice layers, the 2,500-line transaction parser and its
+regression baselines — has been deleted, not wrapped. Browser-side ledger
+writes and the automatic offline-queue upload were also removed: entries
+kept on a phone by older versions are offered for review instead.
+
+## Data stores added
+
+- `entry_receipts/{sha256}` — idempotency receipts for entries and undos.
+- `conversation_states/{channel}_{chat}` — chat drafts, last entry, history.
+
+Both are server-only; the default deny rule covers them.
