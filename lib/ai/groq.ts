@@ -21,6 +21,8 @@ export interface GroqGenerateOptions {
   maxTokens?: number;
   temperature?: number;
   systemPrompt?: string;
+  jsonObject?: boolean;
+  maxAttempts?: 1 | 2 | 3;
 }
 
 export interface GroqGenerateResult {
@@ -93,7 +95,8 @@ export async function groqGenerate(
   const backoffDelays = [100, 200, 400];
   const timeoutMs = 15_000;
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  const maxAttempts = options.maxAttempts ?? 3;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const startMs = Date.now();
 
     try {
@@ -120,6 +123,7 @@ export async function groqGenerate(
             : {}),
           temperature: options.temperature ?? 0.6,
           messages,
+          ...(options.jsonObject ? { response_format: { type: "json_object" as const } } : {}),
         },
         { signal: timeoutSignal },
       );
@@ -129,7 +133,7 @@ export async function groqGenerate(
       const text = completion.choices[0]?.message?.content?.trim() ?? "";
       if (!text) {
         // Empty response — treat as a soft failure and retry
-        if (attempt < 2) {
+        if (attempt < maxAttempts - 1) {
           await sleep(backoffDelays[attempt] ?? 400);
           continue;
         }
@@ -154,7 +158,7 @@ export async function groqGenerate(
       logger.warn("Groq completion failed", { attempt: attempt + 1, latencyMs, status });
       if (status && status >= 400 && status < 500 && status !== 408) return null;
 
-      if (attempt < 2) {
+      if (attempt < maxAttempts - 1) {
         await sleep(backoffDelays[attempt] ?? 400);
         continue;
       }

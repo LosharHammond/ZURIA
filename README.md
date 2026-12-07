@@ -44,3 +44,16 @@ Limits are shared across the account; see
 [Groq's current limits](https://console.groq.com/docs/rate-limits).
 Quota and authentication errors are not retried. Never expose the key in
 `NEXT_PUBLIC_*` variables or commit a real key.
+
+## Reviewing website entries
+
+The dashboard and Transactions page review natural-language entries through the
+server-side Groq API. Each action is shown separately before saving. Missing
+prices and stock units require clarification. Stock receipts without a stated
+cost change inventory without creating a cash expense.
+
+Website entry review requires an internet connection. The message stays in the
+entry box when review fails. Saving a reviewed group commits the transactions,
+inventory, debts and loans together; retries reuse an idempotency receipt.
+Measurements use separate inventory names (for example `gari (kg)` and
+`gari (bags)`) and are never converted automatically.

@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useTransactionEntry } from "@/hooks/use-transaction-entry";
 import { useAppStore } from "@/stores/app-store";
 import { formatMoney } from "@/lib/utils";
-import { MONEY_IN_TYPES, TRANSACTION_TYPE_LABELS } from "@/types/domain";
+import { TRANSACTION_TYPE_LABELS } from "@/types/domain";
 import type { BusinessCategory } from "@/types/domain";
 
 // ─── Business-aware example hints ─────────────────────────────────────────────
@@ -50,7 +50,7 @@ interface Props {
 }
 
 export function TransactionComposer({ initialText, onInitialUsed }: Props) {
-  const { text, setText, parsed, saving, error, submit } = useTransactionEntry();
+  const { text, setText, plan, saving, error, success, submit } = useTransactionEntry();
   const category = useAppStore((s) => s.business?.category);
   const hints = getHints(category);
 
@@ -64,21 +64,6 @@ export function TransactionComposer({ initialText, onInitialUsed }: Props) {
     }
   }, [initialText, setText, onInitialUsed]);
 
-  const typeLabel = parsed ? (TRANSACTION_TYPE_LABELS[parsed.type] ?? parsed.type.replace(/_/g, " ")) : null;
-  const isIn      = parsed ? MONEY_IN_TYPES.includes(parsed.type) : false;
-  const isNeutral = parsed?.type === "debt" || parsed?.type === "transfer";
-  const amountColor = isNeutral ? "" : isIn ? "text-emerald-400 font-bold" : "text-rose-400 font-bold";
-
-  const counterpartyLabel: Partial<Record<string, string>> = {
-    borrow_in: "From", borrow_out: "To", loan_repay_out: "To", loan_collect_in: "From",
-    salary: "Worker", debt: "Customer", repayment: "Customer", refund_out: "Customer", refund_in: "From",
-  };
-  const personLabel = parsed ? (counterpartyLabel[parsed.type] ?? "Person") : "Person";
-
-  const productWord = (category === "barber" || category === "salon") ? "Service"
-    : (category === "food" || category === "restaurant") ? "Item"
-    : "Item";
-
   return (
     <GlassCard>
       <div className="mb-3 flex items-center gap-3">
@@ -87,7 +72,7 @@ export function TransactionComposer({ initialText, onInitialUsed }: Props) {
         </div>
         <div>
           <p className="font-bold leading-tight">What happened today?</p>
-          <p className="text-xs text-muted-foreground">Just type — ZURIA will understand. 😊</p>
+          <p className="text-xs text-muted-foreground">Describe your stock changes, sales or expenses. Review before saving.</p>
         </div>
       </div>
 
@@ -98,6 +83,7 @@ export function TransactionComposer({ initialText, onInitialUsed }: Props) {
             key={hint}
             type="button"
             onClick={() => setText(hint)}
+            disabled={saving}
             className="rounded-full bg-white/[0.06] px-3 py-1 text-xs text-muted-foreground hover:bg-white/[0.12] hover:text-foreground transition-colors active:scale-95"
           >
             {hint}
@@ -109,32 +95,43 @@ export function TransactionComposer({ initialText, onInitialUsed }: Props) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={getPlaceholder(category)}
-        rows={2}
+        rows={3}
+        maxLength={500}
+        disabled={saving}
+        aria-label="Business entry"
         className="text-base"
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && parsed && parsed.amount > 0) {
+          if (e.key === "Enter" && !e.shiftKey && text.trim() && !plan?.questions.length) {
             e.preventDefault();
             submit();
           }
         }}
       />
 
-      {/* Live preview — CSS animate-in replaces framer-motion AnimatePresence */}
-      {parsed && parsed.amount > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-white/[0.06] px-4 py-3 animate-in fade-in slide-in-from-bottom-2 duration-150">
-          <span className="text-xs text-muted-foreground">{typeLabel}</span>
-          <span className={`text-sm ${amountColor}`}>{formatMoney(parsed.amount)}</span>
-          {parsed.productName && (
-            <span className="text-xs text-muted-foreground">{productWord}: <span className="text-foreground">{parsed.productName}</span></span>
-          )}
-          {parsed.customerName && (
-            <span className="text-xs text-muted-foreground">{personLabel}: <span className="text-foreground">{parsed.customerName}</span></span>
-          )}
-          {parsed.confidence < 0.55 && (
-            <span className="text-xs text-amber-400">⚠ Check this</span>
+      {plan && (
+        <div className="mt-3 space-y-3 rounded-2xl bg-white/[0.06] p-4" aria-live="polite">
+          <p className="text-sm font-semibold">Review {plan.actions.length} {plan.actions.length === 1 ? "entry" : "entries"}</p>
+          {plan.actions.map((action, index) => (
+            <div key={index} className="border-t border-white/10 pt-2 text-sm">
+              <p className="font-medium">{action.type === "stock_purchase" && action.amount === null ? "Stock received" : TRANSACTION_TYPE_LABELS[action.type]}</p>
+              <p className="break-words text-muted-foreground">{action.productName ?? action.customerName ?? action.sourceText}</p>
+              {action.quantity !== null && <p>{action.quantity} {action.unit ?? "(unit needed)"}</p>}
+              <p className={action.amount !== null ? "font-semibold" : "text-muted-foreground"}>
+                {action.amount !== null ? formatMoney(action.amount) : action.type === "stock_purchase" ? "Stock only · no money recorded" : "Sale value / money amount needed"}
+              </p>
+            </div>
+          ))}
+          {plan.questions.length > 0 && (
+            <div className="rounded-xl bg-amber-400/10 p-3 text-sm text-amber-200">
+              <p className="font-semibold">A few details are needed</p>
+              <ul className="mt-2 list-disc space-y-1 pl-4">{plan.questions.map((question, index) => <li key={index}>{question}</li>)}</ul>
+              <p className="mt-2">Add these details to your message above, then review again. Nothing has been saved.</p>
+            </div>
           )}
         </div>
       )}
+
+      {success && <p role="status" className="mt-3 text-sm text-emerald-400">{success}</p>}
 
       {error && (
         <p className="mt-2 text-xs text-rose-400">⚠ {error}</p>
@@ -143,9 +140,9 @@ export function TransactionComposer({ initialText, onInitialUsed }: Props) {
       <Button
         className="mt-3 w-full"
         onClick={submit}
-        disabled={!parsed || parsed.amount <= 0 || saving}
+        disabled={!text.trim() || saving || !!plan?.questions.length}
       >
-        {saving ? "Saving…" : "Save"} <Send className="ml-2 h-4 w-4" />
+        {saving ? (plan ? "Saving…" : "Reviewing…") : plan ? `Save ${plan.actions.length} ${plan.actions.length === 1 ? "entry" : "entries"}` : "Review entry"} <Send className="ml-2 h-4 w-4" />
       </Button>
     </GlassCard>
   );

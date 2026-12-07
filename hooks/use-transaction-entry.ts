@@ -1,48 +1,63 @@
 "use client";
 
-import { useDeferredValue, useState } from "react";
-import { parseTransaction } from "@/lib/parsers/transaction-parser";
-import { createTransaction } from "@/lib/services/transaction-service";
+import { useCallback, useRef, useState } from "react";
+import { useAuth } from "@/providers/auth-provider";
 import { useAppStore } from "@/stores/app-store";
+import { entryPlanSchema, type EntryPlan } from "@/lib/transactions/entry-plan";
+import type { EntrySaveResult } from "@/lib/transactions/save-entry";
 
 export function useTransactionEntry() {
-  const business     = useAppStore((s) => s.business);
-  const user         = useAppStore((s) => s.user);
-  const addTransaction = useAppStore((s) => s.addTransaction);
-  const [text, setText]   = useState("");
+  const { firebaseUser } = useAuth();
+  const business = useAppStore((s) => s.business);
+  const [text, setTextValue] = useState("");
+  const [plan, setPlan] = useState<EntryPlan | null>(null);
   const [saving, setSaving] = useState(false);
-  const [error, setError]   = useState<string | null>(null);
-
-  // ── Defer the parser ───────────────────────────────────────────────────────
-  // parseTransaction runs 1,438+ pattern checks. On low-end Android phones this
-  // creates a noticeable jank on every keystroke. useDeferredValue lets React
-  // keep the textarea responsive by running the parse in a lower-priority pass.
-  // On fast devices the deferred value resolves synchronously; on slow devices
-  // React schedules it between frames so input stays smooth.
-  const deferredText = useDeferredValue(text);
-  const parsed = deferredText.trim() ? parseTransaction(deferredText) : undefined;
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const busy = useRef(false);
+  const requestId = useRef<string | null>(null);
+  const setText = useCallback((value: string) => {
+    if (busy.current) return;
+    setTextValue(value); setPlan(null); setError(null); setSuccess(null);
+    requestId.current = null;
+  }, []);
 
   async function submit() {
-    if (!business?.id || !user?.id || !text.trim() || !parsed || parsed.amount <= 0) return;
-    setSaving(true);
-    setError(null);
+    if (busy.current || !text.trim() || !business?.id || !firebaseUser) return;
+    if (plan?.questions.length) return;
+    busy.current = true; setSaving(true); setError(null); setSuccess(null);
     try {
-      const transaction = await createTransaction({
-        businessId: business.id,
-        userId: user.id,
-        rawText: text,
-        parsed,
+      if (!navigator.onLine) throw new Error("Connect to review this entry. Your message is still here; nothing was saved.");
+      const token = await firebaseUser.getIdToken();
+      // Keep this ID on a failed save. Retrying cannot apply stock or money twice.
+      if (plan && !requestId.current) requestId.current = crypto.randomUUID();
+      const response = await fetch("/api/transactions/entry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(plan
+          ? { mode: "save", businessId: business.id, text, plan, requestId: requestId.current }
+          : { mode: "review", businessId: business.id, text }),
       });
-      addTransaction(transaction);
-      setText("");
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Couldn't process this entry. Please try again.");
+      if (!plan) {
+        setPlan(entryPlanSchema.parse(data.plan));
+      } else {
+        const result = data as EntrySaveResult;
+        const store = useAppStore.getState();
+        const merge = <T extends { id: string }>(old: T[], next: T[]) => [...next, ...old.filter((item) => !next.some((n) => n.id === item.id))];
+        store.setTransactions(merge(store.transactions, result.transactions));
+        store.setInventory(merge(store.inventory, result.inventory));
+        store.setDebts(merge(store.debts, result.debts));
+        store.setLoans(merge(store.loans, result.loans));
+        setSuccess(`${result.transactions.length} ${result.transactions.length === 1 ? "entry" : "entries"} saved.`);
+        setTextValue(""); setPlan(null); requestId.current = null;
+      }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to save. Try again.";
-      setError(msg);
-      console.error("[useTransactionEntry] submit failed:", err);
+      setError(err instanceof Error ? err.message : "Couldn't process this entry. Please try again.");
     } finally {
-      setSaving(false);
+      busy.current = false; setSaving(false);
     }
   }
-
-  return { text, setText, parsed, saving, error, submit };
+  return { text, setText, plan, saving, error, success, submit };
 }

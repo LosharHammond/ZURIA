@@ -76,6 +76,7 @@ function TransactionCard({ transaction }: { transaction: Transaction }) {
   const [deleting, setDeleting] = useState(false);
 
   const Icon = ICON_MAP[transaction.type] ?? ArrowUpRight;
+  const stockOnly = transaction.type === "stock_purchase" && transaction.amount === 0 && !!transaction.quantity;
   const isIn = MONEY_IN_TYPES.includes(transaction.type);
   const colorClass = COLOR_MAP[transaction.type] ?? "text-primary";
   const amountPrefix = isIn ? "+" : transaction.type === "debt" || transaction.type === "transfer" ? "" : "-";
@@ -98,7 +99,7 @@ function TransactionCard({ transaction }: { transaction: Transaction }) {
         <p className="text-sm font-semibold">Delete this entry?</p>
         <p className="text-xs text-muted-foreground leading-4">
           <span className="font-medium text-foreground">
-            {TRANSACTION_TYPE_LABELS[transaction.type] ?? transaction.type.replace(/_/g, " ")}
+            {stockOnly ? "Stock added" : TRANSACTION_TYPE_LABELS[transaction.type] ?? transaction.type.replace(/_/g, " ")}
             {" · "}{formatMoney(transaction.amount)}
           </span>
           {" "}&mdash; {transaction.notes || transaction.productName || transaction.rawText || "entry"}.
@@ -139,17 +140,17 @@ function TransactionCard({ transaction }: { transaction: Transaction }) {
           {transaction.notes || transaction.productName || transaction.rawText || "Transaction"}
         </p>
         <p className="text-xs capitalize text-muted-foreground">
-          {TRANSACTION_TYPE_LABELS[transaction.type] ?? transaction.type.replace(/_/g, " ")}
+          {stockOnly ? "Stock added" : TRANSACTION_TYPE_LABELS[transaction.type] ?? transaction.type.replace(/_/g, " ")}
           {transaction.customerName && ` · ${transaction.customerName}`}
         </p>
       </div>
-      <p className={`shrink-0 font-bold ${colorClass}`}>
-        {amountPrefix}{formatMoney(transaction.amount)}
+      <p className={`max-w-[40%] shrink-0 break-words text-right font-bold ${colorClass}`}>
+        {stockOnly ? `+${transaction.quantity} stock` : `${amountPrefix}${formatMoney(transaction.amount)}`}
       </p>
       <button
         onClick={() => setConfirmDelete(true)}
         aria-label="Delete entry"
-        className="ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+        className="ml-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
       >
         <Trash2 className="h-4 w-4" />
       </button>
