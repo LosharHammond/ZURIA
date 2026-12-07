@@ -8,8 +8,8 @@ const logger = createLogger("ai:groq");
 
 // ─── Model Constants ──────────────────────────────────────────────────────────
 
-export const GROQ_FAST_MODEL     = "llama-3.1-8b-instant";
-export const GROQ_ADVANCED_MODEL = "deepseek-r1-distill-llama-70b";
+export const GROQ_FAST_MODEL     = "openai/gpt-oss-20b";
+export const GROQ_ADVANCED_MODEL = "openai/gpt-oss-120b";
 export const GROQ_GUARD_MODEL    = "meta-llama/llama-prompt-guard-2-22m";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -51,7 +51,8 @@ export function getGroqClient(): Groq {
     throw new Error("[groq] GROQ_API_KEY is not set or empty");
   }
 
-  _groqClient = new Groq({ apiKey });
+  // Retries are managed below; avoid multiplying them inside the SDK.
+  _groqClient = new Groq({ apiKey, maxRetries: 0 });
   return _groqClient;
 }
 
@@ -59,8 +60,8 @@ export function getGroqClient(): Groq {
 
 function resolveModelString(model: GroqModel): string {
   switch (model) {
-    case "fast":     return GROQ_FAST_MODEL;
-    case "advanced": return GROQ_ADVANCED_MODEL;
+    case "fast":     return process.env.GROQ_FAST_MODEL?.trim() || GROQ_FAST_MODEL;
+    case "advanced": return process.env.GROQ_ADVANCED_MODEL?.trim() || GROQ_ADVANCED_MODEL;
     case "guard":    return GROQ_GUARD_MODEL;
   }
 }
@@ -77,7 +78,8 @@ function sleep(ms: number): Promise<void> {
  * Generate a completion via Groq.
  *
  * - Falls back to null if Groq is unavailable.
- * - Retries up to 3 times with exponential backoff (100 ms → 200 ms → 400 ms).
+ * - At most 3 attempts for transient errors, with exponential backoff.
+ * - Quota/auth/model errors return immediately without retry storms.
  * - Each attempt has a 15-second timeout.
  * - Never throws — returns null on any unrecoverable error.
  */
@@ -108,7 +110,14 @@ export async function groqGenerate(
       const completion = await client.chat.completions.create(
         {
           model:       modelString,
-          max_tokens:  options.maxTokens  ?? 512,
+          // GPT-OSS counts reasoning tokens in the completion budget. The old
+          // 80/220-token limits could exhaust it before producing a reply.
+          max_completion_tokens: modelString.startsWith("openai/gpt-oss-")
+            ? Math.max(options.maxTokens ?? 512, 1024)
+            : options.maxTokens ?? 512,
+          ...(modelString.startsWith("openai/gpt-oss-")
+            ? { reasoning_effort: "low" as const, include_reasoning: false }
+            : {}),
           temperature: options.temperature ?? 0.6,
           messages,
         },
@@ -117,7 +126,7 @@ export async function groqGenerate(
 
       const latencyMs = Date.now() - startMs;
 
-      const text = completion.choices[0]?.message?.content ?? "";
+      const text = completion.choices[0]?.message?.content?.trim() ?? "";
       if (!text) {
         // Empty response — treat as a soft failure and retry
         if (attempt < 2) {
@@ -139,7 +148,11 @@ export async function groqGenerate(
       };
     } catch (err: unknown) {
       const latencyMs = Date.now() - startMs;
-      logger.error(`groq error on attempt ${attempt + 1}`, { latencyMs, err: String(err) });
+      const status = typeof err === "object" && err !== null && "status" in err
+        ? Number(err.status) : undefined;
+      // Log metadata only: SDK errors can contain user prompts or credentials.
+      logger.warn("Groq completion failed", { attempt: attempt + 1, latencyMs, status });
+      if (status && status >= 400 && status < 500 && status !== 408) return null;
 
       if (attempt < 2) {
         await sleep(backoffDelays[attempt] ?? 400);

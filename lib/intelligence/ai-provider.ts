@@ -1,25 +1,14 @@
 /**
- * ZURIA AI Provider — intelligence upgrade path.
- *
- * Defines the contract for AI-powered response generation.
- * The rule-based ZURIA engine (response-engine.ts) is always the active brain.
- *
- * When GROQ_API_KEY is set, responses are routed through Groq (llama-3.1-8b-instant).
- * When OPENAI_API_KEY is set (and Groq is not), responses route through OpenAI GPT-4o-mini.
- * Zero code changes needed — just add the relevant key.
- *
- * Provider priority:
- *   1. Groq     (if GROQ_API_KEY is present and non-empty)
- *   2. OpenAI   (if OPENAI_API_KEY is present and non-empty)
- *   3. ZURIA rule-based  (always available — the permanent brain)
+ * Groq is ZURIA's conversational provider for Telegram and WhatsApp.
+ * Deterministic transaction validation and ledger writes remain in the handlers.
+ * A null completion lets a handler send its existing outage fallback.
  */
 
 // ─── ZURIA System Prompt ──────────────────────────────────────────────────────
 // The complete behavioral specification for the Conversational Cognition Layer.
 // This is not a chatbot personality. This is an operational identity.
 
-import { createLogger } from "@/lib/observability/logger";
-const logger = createLogger("ai:provider");
+import { groqGenerate, isGroqAvailable } from "@/lib/ai/groq";
 
 export const ZURIA_SYSTEM_PROMPT = `
 You are ZURIA — an intelligent African business operating system that communicates through conversation.
@@ -253,113 +242,19 @@ export interface AIProvider {
   generate(request: AIGenerateRequest): Promise<string | null>;
 }
 
-// ─── Rule-Based Provider (always active) ─────────────────────────────────────
-
-class RuleBasedZuria implements AIProvider {
-  readonly name = "zuria_rule_based";
-
-  isAvailable(): boolean {
-    return true; // always available
-  }
-
-  async generate(_: AIGenerateRequest): Promise<string | null> {
-    // Signals the handler to use response-engine.ts directly.
-    // The rule-based engine is not invoked through this interface —
-    // the handler calls zuriaConfirm / zuriaSmalltalk / zuriaError directly.
-    return null;
-  }
-}
-
-// ─── OpenAI Provider (activate by setting OPENAI_API_KEY) ────────────────────
-
-class OpenAIZuria implements AIProvider {
-  readonly name = "openai_gpt4o_mini";
-
-  isAvailable(): boolean {
-    return typeof process !== "undefined" &&
-      !!process.env.OPENAI_API_KEY &&
-      process.env.OPENAI_API_KEY.length > 10;
-  }
-
-  async generate(request: AIGenerateRequest): Promise<string | null> {
-    if (!this.isAvailable()) return null;
-
-    try {
-      // openai is an optional dependency — not installed until OPENAI_API_KEY is used
-      // @ts-expect-error — openai package not installed; loaded dynamically at runtime only
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const openaiModule: any = await (import("openai") as Promise<any>).catch(() => null);
-      if (!openaiModule) return null;
-
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
-      const client = new openaiModule.default({
-        apiKey: process.env.OPENAI_API_KEY,
-      }) as {
-        chat: {
-          completions: {
-            create(opts: object): Promise<{ choices: Array<{ message: { content: string | null } }> }>;
-          };
-        };
-      };
-
-      const userPrompt = [
-        `Business context: ${request.businessContext}`,
-        request.financialContext
-          ? `Financial data: ${request.financialContext}`
-          : null,
-        request.intentContext
-          ? `Classified intent: ${request.intentContext}`
-          : null,
-        request.emotionalTone && request.emotionalTone !== "neutral"
-          ? `Emotional tone detected: ${request.emotionalTone}`
-          : null,
-        request.conversationHistory
-          ? `Recent conversation:\n${request.conversationHistory}`
-          : null,
-        `User message: "${request.currentMessage}"`,
-        ``,
-        `Generate a brief ZURIA response. 2–4 lines max. No JSON. No internal labels. Just the reply.`,
-      ]
-        .filter(Boolean)
-        .join("\n");
-
-      const completion = await client.chat.completions.create({
-        model:       "gpt-4o-mini",
-        max_tokens:  220,
-        temperature: 0.60,
-        messages: [
-          { role: "system", content: ZURIA_SYSTEM_PROMPT },
-          { role: "user",   content: userPrompt },
-        ],
-      });
-
-      const text = completion.choices[0]?.message?.content?.trim();
-      return text && text.length > 0 ? text : null;
-    } catch (err) {
-      // Never crash — always fall back to rule-based
-      logger.warn("OpenAI request failed, falling back to rule-based", { err: String(err) });
-      return null;
-    }
-  }
-}
-
 // ─── Groq Provider (activate by setting GROQ_API_KEY) ────────────────────────
 
 class GroqZuria implements AIProvider {
-  readonly name = "groq_llama_fast";
+  readonly name = "groq";
 
   isAvailable(): boolean {
-    return typeof process !== "undefined" &&
-      !!process.env.GROQ_API_KEY &&
-      process.env.GROQ_API_KEY.length > 10;
+    return isGroqAvailable();
   }
 
   async generate(request: AIGenerateRequest): Promise<string | null> {
     if (!this.isAvailable()) return null;
 
     try {
-      const { groqGenerate } = await import("@/lib/ai/groq");
-
       const userPrompt = [
         `Business context: ${request.businessContext}`,
         request.financialContext ? `Financial data: ${request.financialContext}` : null,
@@ -378,70 +273,36 @@ class GroqZuria implements AIProvider {
         systemPrompt: ZURIA_SYSTEM_PROMPT,
       });
 
-      return result?.text ?? null;
+      return result?.text.trim() || null;
     } catch {
       return null;
     }
   }
 }
 
-// ─── Provider Selection ───────────────────────────────────────────────────────
+// Both messaging integrations use the same provider, including free-plan users.
+// Never switch to another paid API or the custom inference engine.
+const groqProvider = new GroqZuria();
 
-const _groq      = new GroqZuria();
-const _openai    = new OpenAIZuria();
-const _ruleBased = new RuleBasedZuria();
-
-/**
- * Returns the active AI provider.
- * Groq is preferred when GROQ_API_KEY is set.
- * OpenAI is used when OPENAI_API_KEY is set and Groq is unavailable.
- * Falls back to the rule-based ZURIA engine otherwise.
- */
 export function getActiveProvider(): AIProvider {
-  if (_groq.isAvailable())   return _groq;
-  if (_openai.isAvailable()) return _openai;
-  return _ruleBased;
+  return groqProvider;
 }
 
-/**
- * Returns true when at least one AI provider (Groq or OpenAI) is configured.
- * When false, the system operates in LIMITED INTELLIGENCE MODE — rule-based
- * only. Callers can show a lightweight notice to inform the user.
- */
 export function isAIProviderAvailable(): boolean {
-  return _groq.isAvailable() || _openai.isAvailable();
+  return groqProvider.isAvailable();
 }
 
 /**
- * Returns the provider appropriate for the given user, checking the AI cost
- * governor budget before allowing AI usage.
- *
- * If the user's daily AI budget is exhausted, falls back to the rule-based
- * engine (never throws, never blocks the user from getting a response).
- *
- * Pass userId and plan from the request context.
- * Safe to call on every request — budget check is fast (single Firestore read,
- * fails-open so AI is not blocked on Firestore errors).
+ * Compatibility entry point for the WhatsApp handler.
+ * Groq's free account quota applies across users; the old dollar-budget gate
+ * must not silently substitute the custom engine for free-plan conversations.
+ * Provider errors return null so existing operational fallbacks still work.
  */
 export async function getGovernedProvider(
-  userId: string,
-  plan: import("@/types/domain").SubscriptionPlan,
+  _userId: string,
+  _plan: import("@/types/domain").SubscriptionPlan,
 ): Promise<AIProvider> {
-  if (!isAIProviderAvailable()) return _ruleBased;
-
-  try {
-    const { checkAIBudget } = await import("@/lib/ai/cost-governor");
-    const { allowed } = await checkAIBudget(userId, plan);
-    if (!allowed) {
-      // Budget exhausted — rule-based engine handles this request.
-      // The user still gets a working response; AI enhancement is suppressed.
-      return _ruleBased;
-    }
-  } catch {
-    // Budget check failure → fail-open (allow AI)
-  }
-
   return getActiveProvider();
 }
 
-export { RuleBasedZuria, OpenAIZuria, GroqZuria };
+export { GroqZuria };
