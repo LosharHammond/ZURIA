@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   } catch { return NextResponse.json({ error: "Please check your entry and review it again." }, { status: 400 }); }
   try {
     const business = await getAdminDb().collection(collections.businesses).doc(body.businessId).get();
-    if (!business.exists || business.data()?.userId !== decoded.uid) return NextResponse.json({ error: "Business not found." }, { status: 403 });
+    if (!business.exists || business.data()?.ownerId !== decoded.uid) return NextResponse.json({ error: "Business not found." }, { status: 403 });
     if (body.mode === "review") {
       const plan = await interpretEntry(body.text);
       return NextResponse.json({ plan }, { headers: { "Cache-Control": "no-store" } });

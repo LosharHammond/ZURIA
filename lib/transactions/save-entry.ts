@@ -33,7 +33,7 @@ export async function saveEntry(input: {
     const [receipt, business] = await Promise.all([
       tx.get(receiptRef), tx.get(db.collection(collections.businesses).doc(businessId)),
     ]);
-    if (!business.exists || business.data()?.userId !== uid) throw new EntryError("This business is not available for your account.");
+    if (!business.exists || business.data()?.ownerId !== uid) throw new EntryError("This business is not available for your account.");
     if (receipt.exists) {
       if (receipt.data()?.digest !== digest) throw new EntryError("This entry has changed. Review it again before saving.");
       return receipt.data()!.result as EntrySaveResult;

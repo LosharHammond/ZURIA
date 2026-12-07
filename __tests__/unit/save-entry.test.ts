@@ -1,5 +1,6 @@
 import { saveEntry } from "@/lib/transactions/save-entry";
 import type { EntryAction, EntryPlan } from "@/lib/transactions/entry-plan";
+import type { Business } from "@/types/domain";
 
 type Ref = { name: string; id?: string; field?: string; value?: string };
 let mockRecords = new Map<string, Record<string, unknown>>();
@@ -55,7 +56,7 @@ const recordsOf = (name: string) => [...mockRecords.entries()].filter(([key]) =>
 beforeEach(() => {
   mockTail = Promise.resolve();
   mockRecords = new Map([
-    ["businesses/shop", { userId: "owner" }],
+    ["businesses/shop", { ownerId: "owner" } satisfies Pick<Business, "ownerId">],
     ["inventory/soap", { id: "soap", businessId: "shop", productName: "Soap", quantity: 100 }],
   ]);
   mockDb.runTransaction.mockClear();
@@ -95,13 +96,20 @@ test("missing prices or units cannot save a partial entry", async () => {
 });
 test("ownership is checked even when a receipt exists", async () => {
   await saveEntry(input);
-  mockRecords.get("businesses/shop")!.userId = "someone-else";
+  mockRecords.get("businesses/shop")!.ownerId = "someone-else";
   await expect(saveEntry(input)).rejects.toThrow(/not available/);
 });
 test("the same request ID cannot be reused for changed money or quantities", async () => {
   await saveEntry(input);
   await expect(saveEntry({ ...input, text: `${text} today` })).rejects.toThrow(/changed/);
   expect(recordsOf("transactions")).toHaveLength(3);
+});
+
+test("a misleading userId cannot authorize any financial writes", async () => {
+  mockRecords.set("businesses/shop", { ownerId: "someone-else", userId: "owner" });
+  await expect(saveEntry(input)).rejects.toThrow(/not available/);
+  expect(recordsOf("transactions")).toHaveLength(0);
+  expect(mockRecords.get("inventory/soap")?.quantity).toBe(100);
 });
 test("debt and repayment side effects are in the same commit", async () => {
   const debtText = "Ama owes me 100 and Ama paid 20";
