@@ -968,7 +968,7 @@ function UsersTabPanel({
                               href={waHref}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-0.5 rounded-md bg-[#25D366]/15 border border-[#25D366]/25 px-1.5 py-0.5 text-[10px] font-bold text-[#25D366] hover:bg-[#25D366]/25 transition-colors"
+                              className="inline-flex items-center gap-0.5 rounded-md bg-[#25D366]/15 border border-[#25D366]/25 px-1.5 py-0.5 text-[10px] font-bold text-[#0B6E3B] hover:bg-[#25D366]/25 transition-colors"
                               title="Open WhatsApp chat"
                             >
                               <ExternalLink className="h-2.5 w-2.5" />

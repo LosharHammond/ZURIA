@@ -4,7 +4,7 @@ type BadgeVariant = "default" | "secondary" | "outline" | "success" | "warning" 
 
 const variantClass: Record<BadgeVariant, string> = {
   default: "border-border bg-muted text-muted-foreground",
-  secondary: "border-secondary/30 bg-secondary/15 text-secondary",
+  secondary: "border-secondary/30 bg-secondary/15 text-amber-800",
   outline: "border-border bg-transparent text-muted-foreground",
   success: "border-emerald-500/30 bg-emerald-500/15 text-emerald-700",
   warning: "border-amber-500/30 bg-amber-500/15 text-amber-800",

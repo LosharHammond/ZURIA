@@ -105,16 +105,16 @@ export function TransactionComposer({ initialText, onInitialUsed, headingLevel =
       ) : null}
 
       {reviewing && review && (
-        <div ref={reviewRef} tabIndex={-1} className="mt-5 outline-none" aria-live="polite">
+        <div ref={reviewRef} tabIndex={-1} className="mt-5 outline-none [&:focus-visible]:outline-none" aria-live="polite">
           <ReviewList review={review} notes={entry.notes} answers={entry.answers} setAnswer={entry.setAnswer} disabled={!!busy} />
           <div className="mt-4 flex flex-col gap-2 sm:flex-row-reverse">
             {review.ready ? (
-              <Button className="h-12 flex-1 text-base" onClick={entry.save} disabled={!!busy}>
+              <Button className="h-12 w-full text-base sm:w-auto sm:flex-1" onClick={entry.save} disabled={!!busy}>
                 {busy === "save" ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Saving…</>
                   : `Save ${review.actions.length === 1 ? "entry" : `${review.actions.length} entries`}`}
               </Button>
             ) : (
-              <Button className="h-12 flex-1 text-base" onClick={entry.runReview} disabled={!!busy}>
+              <Button className="h-12 w-full text-base sm:w-auto sm:flex-1" onClick={entry.runReview} disabled={!!busy}>
                 {busy === "review" ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Checking…</> : "Update review"}
               </Button>
             )}
@@ -197,25 +197,23 @@ function ActionRow({ action: a, index, questions, answers, setAnswer, disabled }
   const needsMoney = questions.some(({ q }) => q.field === "amount" || q.field === "currency");
   return (
     <li className="p-3">
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 shrink-0 rounded-md bg-muted px-2 py-0.5 text-xs font-semibold" aria-label={`Entry ${index + 1}`}>
-          {KIND_LABEL[a.type]}
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-xs font-semibold text-muted-foreground">
+          <span className="sr-only">Entry {index + 1}: </span>{KIND_LABEL[a.type]}
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="break-words font-medium">{a.productName ?? a.customerName ?? a.sourceText}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-            {a.quantity !== null && <QuantityChip quantity={a.quantity} unit={a.unit} />}
-            {a.unitPrice !== null && a.quantity !== null && <span className="text-muted-foreground">at {formatMoney(a.unitPrice)} each</span>}
-            {a.customerName && a.productName && <span className="text-muted-foreground">{a.customerName}</span>}
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">From: “{a.sourceText}”</p>
-        </div>
-        <div className="shrink-0 text-right">
+        <span className="shrink-0 text-right">
           {a.amount !== null ? <Money amount={a.amount} type={a.type} className="text-lg" />
             : a.type === "stock_purchase" && !needsMoney ? <span className="text-xs text-muted-foreground">no money</span>
             : <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">amount?</span>}
-        </div>
+        </span>
       </div>
+      <p className="mt-0.5 break-words font-display text-lg font-bold leading-snug">{a.productName ?? a.customerName ?? a.sourceText}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+        {a.quantity !== null && <QuantityChip quantity={a.quantity} unit={a.unit} />}
+        {a.unitPrice !== null && a.quantity !== null && <span className="text-muted-foreground">at {formatMoney(a.unitPrice)} each</span>}
+        {a.customerName && a.productName && <span className="text-muted-foreground">{a.customerName}</span>}
+      </div>
+      <p className="mt-1 break-words text-xs text-muted-foreground">From “{a.sourceText.split(" · ")[0]}”</p>
       {questions.length > 0 && (
         <div className="mt-3 space-y-3">
           {questions.map(({ q, i }) => <QuestionField key={i} question={q} index={i} value={answers[i] ?? ""} onChange={setAnswer} disabled={disabled} />)}

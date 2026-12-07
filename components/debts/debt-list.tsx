@@ -32,7 +32,7 @@ export function DebtList({ debts }: { debts: Debt[] }) {
           <Card key={debt.id}>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h3 className="font-bold">{debt.customerName}</h3>
+                <h3 className="font-bold capitalize">{debt.customerName}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">Last updated {safeDistance(debt.lastActivityAt)}</p>
               </div>
               <p className="text-lg font-black">{formatMoney(debt.outstandingAmount)}</p>

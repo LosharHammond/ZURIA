@@ -17,7 +17,7 @@ export default function DebtsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-sm text-secondary">Keep track of who owes you</p>
+        <p className="text-sm text-amber-800">Keep track of who owes you</p>
         <h1 className="mt-1 text-3xl font-black">Money Owed &amp; Loans</h1>
       </div>
 

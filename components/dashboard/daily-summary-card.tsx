@@ -16,7 +16,7 @@ export const DailySummaryCard = memo(function DailySummaryCard({ summary, ownerN
 
   return (
     <GlassCard>
-      <p className="text-sm font-semibold text-secondary">{greeting}, {ownerName ?? "boss"} 👋</p>
+      <p className="text-sm font-semibold text-amber-800">{greeting}, {ownerName ?? "boss"} 👋</p>
       <h2 className="mt-2 text-xl font-black">How today went</h2>
 
       <div className="mt-5 grid gap-3">
@@ -42,7 +42,7 @@ export const DailySummaryCard = memo(function DailySummaryCard({ summary, ownerN
       )}
 
       {summary.warning && (
-        <p className="mt-3 rounded-2xl bg-secondary/15 p-3 text-sm text-secondary">{summary.warning}</p>
+        <p className="mt-3 rounded-2xl bg-secondary/15 p-3 text-sm text-amber-800">{summary.warning}</p>
       )}
     </GlassCard>
   );

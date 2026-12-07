@@ -85,14 +85,14 @@ const features = [
   {
     icon: MessageCircle,
     title: "Chat-native recording",
-    text: 'Type "Sold rice 120" on WhatsApp or Telegram and ZURIA understands instantly. No forms, no training, no accountant needed.',
+    text: 'Type "Received 20 bags of rice, sold 3 bags for 360 cedis" on Telegram, WhatsApp or the web app. ZURIA asks about anything missing and shows you each entry before saving.',
     badge: "Core",
   },
   {
     icon: CloudOff,
-    title: "Fully offline-capable",
-    text: "Lost signal at Makola? Record sales anyway. Everything syncs automatically when you're back online.",
-    badge: "PWA",
+    title: "Checked before it's saved",
+    text: "Counts and money are kept apart, so 34 soap never becomes GH₵34. Nothing is saved until you confirm, and you can undo any entry.",
+    badge: "Safe",
   },
   {
     icon: HandCoins,
@@ -151,8 +151,8 @@ const businessTypes = [
 
 const stats = [
   { value: "17+", label: "Transaction types tracked" },
-  { value: "6", label: "Local languages supported" },
-  { value: "100%", label: "Offline capable" },
+  { value: "3", label: "Ways to record: web, Telegram, WhatsApp" },
+  { value: "1", label: "Review before anything is saved" },
   { value: "< 30s", label: "Time to first record" },
 ];
 
@@ -183,15 +183,15 @@ const pricingTiers = [
     highlight: false,
     limits: ["15 smart AI entries per day", "1 business account", "60-day history"],
     features: [
-      "Voice & text transaction recording",
-      "AI transaction parsing in 6 local languages",
+      "Text entries on web, Telegram and WhatsApp",
+      "Natural-language entries with a review before saving",
       "Sales, expense & debt logging",
       "Simple debt tracking",
       "Daily business summary",
       "Weekly SMS-style report",
       "Basic business health score",
       "Low-stock alerts",
-      "Offline-first — works without internet",
+      "Undo any entry",
       "WhatsApp PIN security",
     ],
     cta: "Start free",
@@ -210,7 +210,7 @@ const pricingTiers = [
     glowColor: "from-emerald-500/8",
     target: "Small shops · Salons · MoMo vendors · Food vendors",
     highlight: true,
-    limits: ["500 AI entries per month", "Unlimited voice notes"],
+    limits: ["500 AI entries per month"],
     features: [
       "Everything in Starter Ledger",
       "Smart transaction categorization",
@@ -326,17 +326,17 @@ const moatFeatures = [
     color: "text-emerald-700",
     bg: "bg-emerald-500/10",
     description:
-      'Voice input in Twi, Ga, Hausa, Ewe, and Fante. "Kofi took bread and owes me 50 cedis." ZURIA parses automatically. That\'s billion-cedi territory in Africa.',
-    examples: ["Twi", "Ga", "Hausa", "Ewe", "Fante", "English"],
+      'Write the way you talk — Ghanaian English, Pidgin and everyday shop words. "Kofi took bread and owes me 50 cedis." If something is unclear, ZURIA asks instead of guessing.',
+    examples: ["Ghanaian English", "Pidgin", "Shop shorthand"],
   },
   {
     icon: WifiOff,
-    title: "Offline-First Engine",
+    title: "Light on data",
     color: "text-cyan-700",
     bg: "bg-cyan-500/10",
     description:
-      "Most African SME software fails here. ZURIA works offline, syncs later, and survives poor connectivity. This is a major trust differentiator.",
-    examples: ["Record at Makola with no signal", "Auto-sync when back online", "Never lose a transaction"],
+      "Recording is a short text message. If your connection drops, your message stays on screen and nothing is saved by mistake — send it again when you're back.",
+    examples: ["Short text messages", "Your draft is kept", "No double entries on retry"],
   },
   {
     icon: Cpu,
@@ -354,7 +354,7 @@ const moatFeatures = [
   {
     icon: MessageCircle,
     title: "WhatsApp & Telegram Commerce",
-    color: "text-secondary",
+    color: "text-amber-800",
     bg: "bg-secondary/10",
     description:
       "Most SMEs live inside chat apps. ZURIA works on both WhatsApp and Telegram — a full business operating system. Record, query, and get reports without opening an app.",
@@ -460,7 +460,7 @@ function HeroSection() {
               className="mt-8 flex flex-wrap gap-4 text-sm text-muted-foreground animate-in fade-in fill-mode-both"
               style={{ animationDelay: "400ms", animationDuration: "600ms" }}
             >
-              {["No credit card needed", "Works offline", "6 local languages"].map((item) => (
+              {["No credit card needed", "Telegram and WhatsApp", "Check before saving"].map((item) => (
                 <span key={item} className="flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-primary" />
                   {item}
@@ -535,7 +535,7 @@ function FeaturesSection() {
   return (
     <section id="features" className="mx-auto max-w-6xl px-4 py-24">
       <FadeUp>
-        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-secondary/20 bg-secondary/10 px-3 py-1 text-xs font-semibold text-secondary">
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-secondary/20 bg-secondary/10 px-3 py-1 text-xs font-semibold text-amber-800">
           <Zap className="h-3 w-3" /> Platform capabilities
         </div>
         <h2 className="max-w-2xl text-4xl font-black leading-tight md:text-5xl">
@@ -645,7 +645,7 @@ function HowItWorksSection() {
 function DashboardPreviewSection() {
   const metrics = [
     { label: "Today's income", value: "GHS 1,240", icon: TrendingUp, color: "text-primary" },
-    { label: "Expenses", value: "GHS 380", icon: BarChart3, color: "text-secondary" },
+    { label: "Expenses", value: "GHS 380", icon: BarChart3, color: "text-amber-800" },
     { label: "Stock items tracked", value: "12", icon: Package, color: "text-accent" },
     { label: "Outstanding debts", value: "GHS 650", icon: HandCoins, color: "text-amber-800" },
   ];

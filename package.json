@@ -22,6 +22,8 @@
     "prepare": "node -e \"try{require('child_process').execSync(require('os').platform()==='win32'?'powershell -ExecutionPolicy Bypass -File scripts/install-hooks.ps1':'bash scripts/install-hooks.sh',{stdio:'inherit'})}catch(e){console.warn('Hook install skipped (no git):',e.message)}\""
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
+    "@fontsource-variable/figtree": "^5.3.1",
     "@hookform/resolvers": "^3.10.0",
     "@radix-ui/react-slot": "^1.1.1",
     "@sentry/nextjs": "^10.53.1",

@@ -481,7 +481,7 @@ export default function ReferralsPage() {
       <div className="animate-in fade-in slide-in-from-bottom-3 fill-mode-both duration-300" style={{ animationDelay: '150ms' }}>
         <GlassCard>
           <div className="mb-3 flex items-center gap-2">
-            <MessageCircle className="h-4 w-4 text-[#25D366]" />
+            <MessageCircle className="h-4 w-4 text-[#0B6E3B]" />
             <h2 className="font-bold">Ready-to-send message</h2>
           </div>
           <p className="text-xs text-muted-foreground mb-3">
@@ -496,7 +496,7 @@ export default function ReferralsPage() {
                 <pre className="whitespace-pre-wrap text-xs leading-5 text-foreground/80 font-sans">{shareMessage}</pre>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <Button variant="outline" className="flex-1 gap-2" onClick={copyMessage}>
                   {msgCopied
                     ? <><CheckCircle className="h-4 w-4 text-green-700" /> Copied!</>
@@ -506,7 +506,7 @@ export default function ReferralsPage() {
                   href={waShareUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366]/15 px-4 py-2.5 text-sm font-semibold text-[#25D366] transition-all hover:bg-[#25D366]/25 active:scale-95"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366]/15 px-4 py-2.5 text-sm font-semibold text-[#0B6E3B] transition-all hover:bg-[#25D366]/25 active:scale-95"
                 >
                   <MessageCircle className="h-4 w-4" />
                   Share on WhatsApp

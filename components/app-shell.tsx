@@ -34,11 +34,18 @@ function useTyping() {
   useEffect(() => {
     const isField = (el: EventTarget | null) =>
       el instanceof HTMLElement && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !["checkbox", "radio", "button", "submit"].includes((el as HTMLInputElement).type)));
-    const onIn = (e: FocusEvent) => setTyping(isField(e.target));
-    const onOut = () => setTimeout(() => setTyping(isField(document.activeElement)), 0);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onIn = (e: FocusEvent) => {
+      clearTimeout(timer);
+      if (isField(e.target)) setTyping(true);
+      else timer = setTimeout(() => setTyping(isField(document.activeElement)), 400);
+    };
+    // Bring the bar back only after the tap that moved focus has finished,
+    // so it never appears under the finger and swallows that tap.
+    const onOut = () => { clearTimeout(timer); timer = setTimeout(() => setTyping(isField(document.activeElement)), 400); };
     document.addEventListener("focusin", onIn);
     document.addEventListener("focusout", onOut);
-    return () => { document.removeEventListener("focusin", onIn); document.removeEventListener("focusout", onOut); };
+    return () => { clearTimeout(timer); document.removeEventListener("focusin", onIn); document.removeEventListener("focusout", onOut); };
   }, []);
   return typing;
 }

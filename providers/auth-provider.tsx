@@ -15,7 +15,7 @@ interface AuthContextValue {
   sessionError: boolean;
 }
 
-const AuthContext = createContext<AuthContextValue>({ initializing: true, firebaseReady, sessionError: false });
+export const AuthContext = createContext<AuthContextValue>({ initializing: true, firebaseReady, sessionError: false });
 
 // Routes that require authentication (client-side guard after auth resolves)
 const APP_ROUTES = [

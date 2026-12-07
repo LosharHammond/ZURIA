@@ -12,7 +12,7 @@ const securityHeaders = [
   // Referrer policy — don't leak full URL to third-party
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // Permissions policy — disable camera, mic, etc.
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), getelocation=(), interest-cohort=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
   // Content Security Policy — prevents XSS via script injection
   {
     key: "Content-Security-Policy",
