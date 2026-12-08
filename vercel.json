@@ -90,7 +90,7 @@
   "rewrites": [],
   "redirects": [],
 
-  "buildCommand": "next build",
+  "buildCommand": "node scripts/release-build.mjs",
   "outputDirectory": ".next",
   "installCommand": "npm install"
 }
