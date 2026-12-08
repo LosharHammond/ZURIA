@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { User } from "firebase/auth";
 import { AppShell } from "@/components/app-shell";
+import { TransactionComposer } from "@/components/transactions/transaction-composer";
 import DashboardPage from "@/app/(app)/dashboard/page";
 import TransactionsPage from "@/app/(app)/transactions/page";
 import DebtsPage from "@/app/(app)/debts/page";
@@ -16,6 +17,7 @@ import BooksPage from "@/app/(app)/books/page";
 import { balanceSheet, cashFlow, periodFor, productProfit, profitAndLoss, taxSummary, type PeriodKey } from "@/lib/accounting/reports";
 
 const PAGES: Record<string, () => React.ReactNode> = {
+  quick: () => <TransactionComposer />,
   dashboard: () => <DashboardPage />, records: () => <TransactionsPage />, debts: () => <DebtsPage />,
   inventory: () => <InventoryPage />, profile: () => <ProfilePage />, subscription: () => <SubscriptionPage />,
   referrals: () => <ReferralsPage />, books: () => <BooksPage />, timeline: () => <TimelinePage />, notifications: () => <NotificationsPage />,
@@ -64,6 +66,18 @@ function useFakeServer(mode: string) {
         const body = JSON.parse(String(init?.body ?? "{}"));
         await new Promise((r) => setTimeout(r, 300));
         if (mode === "outage") return new Response(JSON.stringify({ error: "ZURIA couldn't read that just now. Please try again. Your message is kept and nothing was saved." }), { status: 503 });
+        if (body.mode === "record") {
+          const plan = body.text.includes("\n") ? { ...firstPlan,
+            clauses: [...firstPlan.clauses, { text: body.text.split("\n").slice(1).join("\n"), role: "detail" }],
+            actions: [firstPlan.actions[0], firstPlan.actions[1], act({ clauses: [2, 3], quantity: 34, productName: "soap", amount: 170 })],
+          } : firstPlan;
+          const context = { products: inventory.map((item) => ({ name: item.productName!, unit: item.unit ?? null, sellingPrice: mode === "question" ? null : item.sellingPrice ?? null })), people: [] };
+          const review = reviewPlan(body.text, plan as never, { quick: true, context });
+          if (!review.ready) return new Response(JSON.stringify({ saved: false, plan, review }));
+          return new Response(JSON.stringify({ saved: true, transactions: review.actions.map((a, i) => t(`sample-${i}`, {
+            type: a.type, quantity: a.quantity, unit: a.unit, productName: a.inventoryName, amount: a.amount ?? 0, rawText: a.sourceText,
+          })), inventory: [], debts: [], loans: [], suppliers: [], untrackedProducts: [], replayed: false, entryId: "sample" }));
+        }
         if (body.mode === "review") {
           const plan = body.text.includes("\n") ? answered(body.text) : firstPlan;
           return new Response(JSON.stringify({ plan, review: reviewPlan(body.text, plan as never), notes: [] }));

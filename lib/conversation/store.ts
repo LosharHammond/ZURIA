@@ -17,7 +17,7 @@ export interface Draft {
   lines: string[];
   plan: EntryPlan | null;
   questions: string[];
-  status: "clarifying" | "confirming";
+  status: "clarifying" | "confirming" | "submitting";
   createdAt: string;
   updatedAt: string;
 }

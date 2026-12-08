@@ -3,7 +3,8 @@
  * Groq interpretation, the atomic ledger and the existing report formatters.
  */
 
-import { commitEntry, previewEntry, reverseEntry } from "@/lib/ledger/firestore";
+import { commitEntry, previewEntry, reverseEntry, replayCommittedEntry } from "@/lib/ledger/firestore";
+import { loadEntryContext } from "@/lib/transactions/load-context";
 import { interpretMessage } from "@/lib/transactions/interpret-entry";
 import { getTodayTransactions } from "@/lib/whatsapp/session";
 import { consumeRetrieval } from "@/lib/billing/retrievals";
@@ -17,6 +18,8 @@ const channelName = (input: TurnInput) => (input.channel === "telegram" ? "Teleg
 export function productionDeps(lock: TurnDeps["lock"]): TurnDeps {
   return {
     store: firestoreStateStore,
+    loadContext: loadEntryContext,
+    replay: replayCommittedEntry,
     // WhatsApp (Twilio) needs a reply within 15 s; keep interpretation well inside it.
     interpret: (input) => interpretMessage(input, 12_000),
     commit: (input) => commitEntry(input),

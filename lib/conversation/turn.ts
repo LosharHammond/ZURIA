@@ -19,10 +19,10 @@ import { interpretMessage, failureMessage, type InterpretInput, type InterpretRe
 import { draftText, reviewPlan, toLedgerActions, type Command, type EntryReview, type QueryKind } from "@/lib/transactions/entry-plan";
 import { fmtHelp } from "@/lib/whatsapp/formatter";
 import { retrievalLimitMessage, type RetrievalResult } from "@/lib/billing/retrievals";
-import { MONEY_IN_TYPES, MONEY_OUT_TYPES } from "@/types/domain";
 import type { AppUser, Business, SubscriptionPlan, Transaction } from "@/types/domain";
 import { describeEntry, fmtQuestions, fmtReview, fmtSaved, safe } from "./format";
 import { withHistory, type Channel, type ConversationState, type StateStore } from "./store";
+import { EMPTY_ENTRY_CONTEXT, type EntryBusinessContext } from "@/lib/transactions/business-context";
 
 export interface TurnInput {
   channel: Channel;
@@ -36,6 +36,8 @@ export interface TurnInput {
 
 export interface TurnDeps {
   store: StateStore;
+  loadContext?: (businessId: string) => Promise<EntryBusinessContext>;
+  replay?: (input: { uid: string; businessId: string; requestId: string; text: string }) => Promise<CommitResult | null>;
   interpret: (input: InterpretInput) => Promise<InterpretResult>;
   commit: (input: { uid: string; businessId: string; requestId: string; text: string; actions: ReturnType<typeof toLedgerActions>; channel: Channel }) => Promise<CommitResult>;
   reverse: (input: { uid: string; businessId: string; requestId: string; transactionIds: string[] }) => Promise<ReverseResult>;
@@ -63,7 +65,7 @@ export interface TurnResult {
 const EXACT: Record<string, { command?: Command; query?: QueryKind }> = {
   yes: { command: "confirm" }, y: { command: "confirm" }, yeah: { command: "confirm" }, yep: { command: "confirm" },
   ok: { command: "confirm" }, okay: { command: "confirm" }, save: { command: "confirm" }, "save it": { command: "confirm" },
-  confirm: { command: "confirm" }, correct: { command: "confirm" }, "yes save": { command: "confirm" }, "yes please": { command: "confirm" },
+  confirm: { command: "confirm" }, retry: { command: "confirm" }, correct: { command: "confirm" }, "yes save": { command: "confirm" }, "yes please": { command: "confirm" },
   no: { command: "cancel" }, n: { command: "cancel" }, cancel: { command: "cancel" }, stop: { command: "cancel" },
   discard: { command: "cancel" }, "no cancel": { command: "cancel" }, "/cancel": { command: "cancel" },
   help: { command: "help" }, "/help": { command: "help" }, menu: { command: "help" },
@@ -90,16 +92,17 @@ export function exactCommand(text: string): { command?: Command; query?: QueryKi
   return EXACT[key] ?? null;
 }
 
-const PENDING_REMINDER = "\n\n_You still have an entry waiting. Reply to its questions, *YES* to save it, or *cancel*._";
+const PENDING_REMINDER = "\n\n_Answer the last question to finish your entry, or send *cancel*._";
 
 export async function handleTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResult> {
   const text = input.text.trim().slice(0, 1000);
   const loaded = await deps.store.load(input.channel, input.key, input.user.id, input.business.id);
   let state: ConversationState = loaded;
+  let expectedVersion = loaded.version;
 
   const finish = async (reply: string, outcome: TurnResult["outcome"], next: Partial<ConversationState> = {}): Promise<TurnResult> => {
     state = { ...state, ...next, history: withHistory(state, text, reply) };
-    const saved = await deps.store.save({ ...state, version: loaded.version });
+    const saved = await deps.store.save({ ...state, version: expectedVersion });
     if (!saved) {
       return { reply: "I got two messages at the same time. Please send your last message again.", outcome: "busy" };
     }
@@ -107,6 +110,11 @@ export async function handleTurn(input: TurnInput, deps: TurnDeps): Promise<Turn
   };
 
   let exact = exactCommand(text);
+  if (state.draft?.status === "submitting") {
+    const resolved = await saveDraft(input, deps, state, finish);
+    return resolved.outcome === "saved" && !exact && text !== state.draft.lines[state.draft.lines.length - 1]
+      ? { ...resolved, reply: `${resolved.reply}\n\nThat confirmed the previous entry. Please send your new message again.` } : resolved;
+  }
   // While questions are open, "yes"/"no" are answers to them, not save/cancel.
   if (state.draft?.status === "clarifying" && exact?.command && ["confirm", "cancel"].includes(exact.command)
     && !/^\/?(?:cancel|discard|stop)$/i.test(text.replace(/[.!]+$/, ""))) {
@@ -136,18 +144,21 @@ export async function handleTurn(input: TurnInput, deps: TurnDeps): Promise<Turn
 
   // ── Interpretation ─────────────────────────────────────────────────────────
   const lines = state.draft ? [...state.draft.lines, text] : [text];
+  const context = await deps.loadContext?.(input.business.id) ?? EMPTY_ENTRY_CONTEXT;
   const result = await deps.interpret({
     text: draftText(lines[0], lines.slice(1)),
     pendingQuestions: state.draft?.questions,
     history: state.history.map((h) => ({ role: h.role, text: h.text })),
     userId: input.user.id,
+    quick: true, context,
   });
   if (!result.ok) {
     // The draft (if any) is kept exactly as it was; nothing is guessed.
     return finish(`⚠️ ${failureMessage(result.reason)}`, "error");
   }
 
-  const { plan, review } = result;
+  const { plan } = result;
+  const review = plan.kind === "record" ? reviewPlan(draftText(lines[0], lines.slice(1)), plan, { quick: true, context }) : null;
   if (plan.kind === "command" && plan.command) {
     if (plan.command === "confirm") {
       if (state.draft?.status === "confirming") return saveDraft(input, deps, state, finish);
@@ -182,8 +193,14 @@ export async function handleTurn(input: TurnInput, deps: TurnDeps): Promise<Turn
     const reply = `${fmtReviewHeader(review)}\n\n⚠️ ${safe(check.message)}\n\n_Send a correction, or *cancel*._`;
     return finish(reply, "asked", { draft: { ...draft, status: "clarifying", questions: [check.message] } });
   }
-  const notes = check.untrackedProducts.length ? [`Stock isn't tracked for ${check.untrackedProducts.join(", ")}, so it won't change.`] : [];
-  return finish(fmtReview(review, notes), "review", { draft: { ...draft, status: "confirming" } });
+  const submitting = { ...draft, status: "submitting" as const };
+  // Reserve the idempotency ID before any financial write. Competing messages
+  // must not generate separate IDs and both post the same entry.
+  const reserved = await deps.store.save({ ...state, draft: submitting, version: expectedVersion });
+  if (!reserved) return { reply: "Another message is finishing. Send this one again in a moment.", outcome: "busy" };
+  expectedVersion += 1;
+  state = { ...state, draft: submitting, version: expectedVersion };
+  return saveDraft(input, deps, state, finish, context);
 }
 
 function fmtReviewHeader(review: EntryReview): string {
@@ -201,31 +218,31 @@ function safeChat(reply: string | null): string {
 
 type Finish = (reply: string, outcome: TurnResult["outcome"], next?: Partial<ConversationState>) => Promise<TurnResult>;
 
-async function saveDraft(input: TurnInput, deps: TurnDeps, state: ConversationState, finish: Finish): Promise<TurnResult> {
+async function saveDraft(input: TurnInput, deps: TurnDeps, state: ConversationState, finish: Finish, suppliedContext?: EntryBusinessContext): Promise<TurnResult> {
   const draft = state.draft!;
-  // Review again deterministically from the stored proposal; never trust stale state.
-  const review = draft.plan ? reviewPlan(draftText(draft.lines[0], draft.lines.slice(1)), draft.plan) : null;
-  if (!review?.ready) {
-    return finish("This entry still needs details before it can be saved. Reply with the details or *cancel*.", "asked", { draft: { ...draft, status: "clarifying" } });
-  }
   let result: CommitResult;
   try {
-    result = await deps.commit({
-      uid: input.user.id, businessId: input.business.id, requestId: draft.id,
-      text: draft.lines.join("\n"), actions: toLedgerActions(review), channel: input.channel,
-    });
+    const prior = await deps.replay?.({ uid: input.user.id, businessId: input.business.id, requestId: draft.id, text: draft.lines.join("\n") });
+    if (prior) result = prior;
+    else {
+      const context = suppliedContext ?? await deps.loadContext?.(input.business.id) ?? EMPTY_ENTRY_CONTEXT;
+      const review = draft.plan ? reviewPlan(draftText(draft.lines[0], draft.lines.slice(1)), draft.plan, { quick: true, context }) : null;
+      if (!review?.ready) return finish(review ? fmtQuestions(review) : "What happened?", "asked", { draft: { ...draft, status: "clarifying" } });
+      result = await deps.commit({
+        uid: input.user.id, businessId: input.business.id, requestId: draft.id,
+        text: draft.lines.join("\n"), actions: toLedgerActions(review), channel: input.channel,
+      });
+    }
   } catch (error) {
     if (error instanceof LedgerError) {
       return finish(`⚠️ ${safe(error.message)}\n\n_Send a correction or *cancel*._`, "asked", { draft: { ...draft, status: "clarifying", questions: [error.message] } });
     }
     // Unknown failure: keep the draft; a repeated YES reuses the same request ID.
-    return finish("⚠️ I couldn't confirm the save. Reply *YES* again to retry safely — it will not be saved twice.", "error");
+    return finish("I couldn't confirm that send. Reply *retry* to check it — it won't be added twice.", "error", { draft: { ...draft, status: "submitting" } });
   }
-  const today = await deps.todayTransactions(input.business.id).catch(() => [] as Transaction[]);
-  const sum = (types: Transaction["type"][]) => today.filter((t) => types.includes(t.type)).reduce((s, t) => s + t.amount, 0);
   const reply = fmtSaved({
     transactions: result.transactions, inventory: result.inventory, untrackedProducts: result.untrackedProducts,
-    todayIn: sum(MONEY_IN_TYPES), todayOut: sum(MONEY_OUT_TYPES), replayed: result.replayed,
+    todayIn: 0, todayOut: 0, replayed: result.replayed,
   });
   return finish(reply, "saved", {
     draft: null,
@@ -271,7 +288,7 @@ async function runCommandOrQuery(
       if (!state.lastEntry) {
         return finish("There's no recent entry from this chat to undo. You can undo older entries in the ZURIA app under *Records*.", "command");
       }
-      return finish(`↩️ Undo your last entry?\n\n${state.lastEntry.summary}\n\nReply *YES* to undo or *NO* to keep it.`, "undo_prompt", { undoPending: true });
+      return undoLast(input, deps, state, finish);
     case "confirm":
       if (state.draft) return finish(`This entry still needs details before saving:\n${state.draft.questions.map((q) => `• ${safe(q)}`).join("\n")}`, "asked");
       return finish("There's nothing waiting to save right now.", "command");

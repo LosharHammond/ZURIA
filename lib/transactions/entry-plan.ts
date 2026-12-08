@@ -12,6 +12,7 @@
 import { z } from "zod";
 import type { TransactionType } from "@/types/domain";
 import type { LedgerAction } from "@/lib/ledger/core";
+import { baseProductName, similarName, type EntryBusinessContext } from "./business-context";
 
 export const TRANSACTION_TYPES = [
   "sale", "expense", "debt", "repayment", "stock_purchase", "cost", "salary", "tax",
@@ -42,10 +43,12 @@ export const planActionSchema = z.object({
   quantity: z.number().finite().min(0).max(1_000_000_000).nullable(),
   unit: z.string().trim().min(1).max(40).nullable(),
   productName: name.nullable(),
+  productMention: name.nullable().optional(),
   unitPrice: positive.nullable(),
   amount: positive.nullable(),
   currency: z.string().trim().min(1).max(20).nullable(),
   customerName: name.nullable(),
+  personMention: name.nullable().optional(),
   paymentMethod: z.enum(["cash", "momo", "bank", "unknown"]),
   adjustment: z.enum(ADJUSTMENTS).nullable(),
   costSkipped: z.boolean(),
@@ -94,17 +97,19 @@ export const planJsonSchema = {
       type: "array",
       items: {
         type: "object", additionalProperties: false,
-        required: ["type", "clauses", "quantity", "unit", "productName", "unitPrice", "amount", "currency", "customerName", "paymentMethod", "adjustment", "costSkipped"],
+        required: ["type", "clauses", "quantity", "unit", "productName", "productMention", "unitPrice", "amount", "currency", "customerName", "personMention", "paymentMethod", "adjustment", "costSkipped"],
         properties: {
           type: { type: "string", enum: [...TRANSACTION_TYPES] },
           clauses: { type: "array", items: { type: "integer" } },
           quantity: { type: ["number", "null"] },
           unit: { type: ["string", "null"] },
           productName: { type: ["string", "null"] },
+          productMention: { type: ["string", "null"] },
           unitPrice: { type: ["number", "null"] },
           amount: { type: ["number", "null"] },
           currency: { type: ["string", "null"] },
           customerName: { type: ["string", "null"] },
+          personMention: { type: ["string", "null"] },
           paymentMethod: { type: "string", enum: ["cash", "momo", "bank", "unknown"] },
           adjustment: { type: ["string", "null"], enum: [...ADJUSTMENTS, null] },
           costSkipped: { type: "boolean" },
@@ -130,6 +135,7 @@ export interface ReviewQuestion {
   action: number | null;
   field: QuestionField;
   text: string;
+  choices?: string[];
 }
 
 export interface ReviewedAction {
@@ -192,7 +198,7 @@ const UNIT_ALIASES: Record<string, string> = {
   l: "litres", litre: "litres", litres: "litres", liter: "litres", liters: "litres", ltr: "litres", ltrs: "litres",
   piece: "pieces", pieces: "pieces", pc: "pieces", pcs: "pieces", unit: "pieces", units: "pieces",
   item: "pieces", items: "pieces",
-  bag: "bags", bags: "bags", sack: "sacks", sacks: "sacks", bottle: "bottles", bottles: "bottles",
+  bag: "bags", bags: "bags", bg: "bags", bgs: "bags", sack: "sacks", sacks: "sacks", bottle: "bottles", bottles: "bottles",
   carton: "cartons", cartons: "cartons", box: "boxes", boxes: "boxes", pack: "packs", packs: "packs",
   crate: "crates", crates: "crates", tin: "tins", tins: "tins", bar: "bars", bars: "bars",
   gallon: "gallons", gallons: "gallons", olonka: "olonka", olonkas: "olonka", bucket: "buckets", buckets: "buckets",
@@ -267,8 +273,8 @@ const needsPerson = (t: TransactionType) => ["debt", "repayment", "borrow_in", "
 const isSupplier = (t: TransactionType) => t === "credit_purchase" || t === "supplier_payment";
 /** The owner's own words for "I don't know the cost" in an answer line. */
 const SKIP_WORDS = /\b(?:skip|don'?t know|do not know|dunno|no idea|not sure|unknown|later|no cost|free|gift|i no know)\b/i;
-const MOMO_WORDS = /\b(?:momo|mobile\s*money|mtn|telecel|vodafone|airteltigo|at\s*money|e-?cash)\b/i;
-const BANK_WORDS = /\b(?:bank|transfer|card|pos|cheque|check)\b/i;
+const MOMO_WORDS = /\b(?:momo|mmo|mobile\s*money|mtn|telecel|vodafone|airteltigo|at\s*money|e-?cash)\b/i;
+const BANK_WORDS = /\b(?:bank|bnk|transfer|card|pos|cheque|check)\b/i;
 const label = (a: { productName: string | null; customerName: string | null; sourceText: string }) =>
   a.productName ?? a.customerName ?? `"${a.sourceText}"`;
 
@@ -311,10 +317,11 @@ export class ReviewMismatch extends Error {}
  * incomplete plan — it returns questions. Throws ReviewMismatch only when
  * the proposal does not correspond to the text at all.
  */
-export function reviewPlan(text: string, plan: EntryPlan): EntryReview {
+export interface ReviewOptions { quick?: boolean; context?: EntryBusinessContext }
+export function reviewPlan(text: string, plan: EntryPlan, options: ReviewOptions = {}): EntryReview {
   const questions: ReviewQuestion[] = [];
-  const ask = (action: number | null, field: QuestionField, q: string) => {
-    if (!questions.some((x) => x.text === q)) questions.push({ action, field, text: q });
+  const ask = (action: number | null, field: QuestionField, q: string, choices?: string[]) => {
+    if (!questions.some((x) => x.text === q)) questions.push({ action, field, text: q, ...(choices?.length ? { choices } : {}) });
   };
 
   if (plan.kind !== "record") {
@@ -343,13 +350,39 @@ export function reviewPlan(text: string, plan: EntryPlan): EntryReview {
     let unitPrice = a.type === "stock_adjustment" ? null : a.unitPrice;
     let amount = a.type === "stock_adjustment" ? null : a.amount;
     let unit = a.unit ? canonicalUnit(a.unit) : null;
-    const product = a.productName?.trim() || null;
-    const person = a.customerName?.trim() || null;
+    let product = a.productName?.trim() || null;
+    let person = a.customerName?.trim() || null;
+    const productEvidence = a.productMention && sources.some((s) => textMentions(s, a.productMention!)) ? a.productMention : product;
+    const personEvidence = a.personMention && sources.some((s) => textMentions(s, a.personMention!)) ? a.personMention : person;
+    const productWritten = !!productEvidence && sources.some((s) => textMentions(s, productEvidence));
+    const personWritten = !!personEvidence && sources.some((s) => textMentions(s, personEvidence));
+    const spellingSupported = options.quick && productWritten && !!product && similarName(productEvidence!, product);
+    let candidates = options.quick && productWritten
+      ? (options.context?.products ?? []).filter((p) => product && similarName(baseProductName(p.name), product) && similarName(baseProductName(p.name), productEvidence!)) : [];
+    const exactProducts = candidates.filter((p) => baseProductName(p.name).toLowerCase() === product?.toLowerCase());
+    if (exactProducts.length) candidates = exactProducts;
+    if (unit) candidates = candidates.filter((p) => p.unit ? canonicalUnit(p.unit) === unit : unit === "pieces");
+    const known = candidates.length === 1 ? candidates[0] : null;
+    if (known) {
+      product = baseProductName(known.name);
+      if (quantity !== null && !unit) unit = known.unit ? canonicalUnit(known.unit) : null;
+    }
+    if (options.quick && personWritten && person) {
+      const people = (options.context?.people ?? []).filter((p) => similarName(p, personEvidence!) && similarName(p, person!));
+      const exactPeople = people.filter((p) => p.toLowerCase() === person!.toLowerCase());
+      if (exactPeople.length === 1) person = exactPeople[0];
+      else if (people.length === 1) person = people[0];
+    }
+    const cataloguePrice = options.quick && known && (a.type === "sale" || a.type === "debt") && quantity !== null && amount === null
+      && known.sellingPrice !== null && (!unitPrice || same(unitPrice, known.sellingPrice))
+      && !tokens.some((t) => unitPrice !== null && same(t.value, unitPrice));
+    if (cataloguePrice) unitPrice = known!.sellingPrice;
     const display = { productName: product, customerName: person, sourceText };
 
     // 1. Every number must be written in this action's own words.
     for (const [field, value] of [["quantity", quantity], ["unitPrice", unitPrice], ["amount", amount]] as const) {
       if (value === null || available(value) > 0) continue;
+      if (field === "unitPrice" && cataloguePrice) continue;
       // A total may be derived from a stated unit price and quantity.
       if (field === "amount" && quantity !== null && unitPrice !== null && same(value, unitPrice * quantity)) continue;
       if (field === "quantity") { quantity = null; ask(index, "quantity", `How many ${product ?? "items"} was that? Please use digits.`); }
@@ -360,7 +393,7 @@ export function reviewPlan(text: string, plan: EntryPlan): EntryReview {
     // 2. One written number cannot be both a count and money.
     const uses = new Map<number, number>();
     const amountWritten = amount !== null && available(amount) > 0;
-    for (const v of [quantity, unitPrice, amountWritten ? amount : null]) {
+    for (const v of [quantity, cataloguePrice ? null : unitPrice, amountWritten ? amount : null]) {
       if (v !== null) uses.set(v, (uses.get(v) ?? 0) + 1);
     }
     for (const [v, n] of uses) {
@@ -374,7 +407,8 @@ export function reviewPlan(text: string, plan: EntryPlan): EntryReview {
     // 3. A number written directly before the item or a unit ("sold 34
     //    soap", "add 45 oil", "3 bags") is a count, never money.
     if (amount !== null) {
-      const item = product ? fold(product).replace(/\s*\([^)]*\)$/, "").split(" ")[0].replace(/s$/, "") : null;
+      const itemName = options.quick ? productEvidence ?? product : product;
+      const item = itemName ? fold(itemName).replace(/\s*\([^)]*\)$/, "").split(" ")[0].replace(/s$/, "") : null;
       const countBefore = tokens.filter((t) => {
         if (!same(t.value, amount!) || isMoneyToken(t.source, t)) return false;
         const next = fold(t.source.slice(t.end)).match(/^\s*([a-z]+)/)?.[1] ?? "";
@@ -411,21 +445,23 @@ export function reviewPlan(text: string, plan: EntryPlan): EntryReview {
     //    before the item ("34 soap" = 34 pieces of soap), and never for goods
     //    sold by measure.
     if (quantity !== null) {
-      if (unit && !sources.some((s) => unitMentioned(s, unit!))) {
+      if (unit && !sources.some((s) => unitMentioned(s, unit!)) && !(known?.unit && canonicalUnit(known.unit) === unit)) {
         const countOfItem = unit === "pieces" && !!product && !MEASURED_GOODS.test(product)
           && tokens.some((t) => same(t.value, quantity!) && new RegExp(`^\\s+(?:[a-z]+\\s+)?${escape(fold(product).replace(/s$/, ""))}`, "i").test(fold(t.source.slice(t.end))));
         if (!countOfItem) unit = null;
       }
-      if (!unit) ask(index, "unit", `What unit is the ${quantity} ${product ?? ""} in — pieces, bags, kg, litres…?`.replace(/\s+in —/, " in —"));
+      if (!unit && (!options.quick || candidates.length > 1)) ask(index, "unit", options.quick
+        ? `${product}: ${[...new Set(candidates.map((p) => p.unit ?? "your usual count"))].join(" or ")}?`
+        : `What unit is the ${quantity} ${product ?? ""} in — pieces, bags, kg, litres…?`.replace(/\s+in —/, " in —"), options.quick ? [...new Set(candidates.map((p) => p.unit ?? "your usual count"))] : undefined);
     }
 
     // 7. Names must come from the message.
-    if (product && !sources.some((s) => textMentions(s, product))) {
+    if (product && !sources.some((s) => textMentions(s, product)) && !spellingSupported && !known) {
       ask(index, "product", `Which product is "${sourceText}" about?`);
     }
     if (quantity !== null && !product) ask(index, "product", `Which product are the ${quantity} for?`);
     if (needsPerson(a.type)) {
-      if (!person || !sources.some((s) => textMentions(s, person))) {
+      if (!person || (!sources.some((s) => textMentions(s, person)) && !(options.quick && personWritten && similarName(personEvidence!, person)))) {
         ask(index, "person", isSupplier(a.type) ? `Which supplier is "${sourceText}" with?` : `Who is the person for "${sourceText}"?`);
       }
     }
@@ -450,7 +486,7 @@ export function reviewPlan(text: string, plan: EntryPlan): EntryReview {
 
     // 8. Required money.
     if (needsMoney(a.type) && amount === null && !questions.some((q) => q.action === index && (q.field === "amount" || q.field === "currency"))) {
-      ask(index, "amount", a.type === "sale"
+      ask(index, "amount", options.quick ? `How much ${a.type === "sale" || a.type === "debt" ? `for ${quantity ?? "the"} ${product ?? "items"}` : `was that ${a.type === "repayment" ? "payment" : "amount"}`} in cedis?` : a.type === "sale"
         ? `What was the total sale value for ${label(display)} in GH₵?`
         : `How much money was "${sourceText}" in GH₵?`);
     }
@@ -459,8 +495,8 @@ export function reviewPlan(text: string, plan: EntryPlan): EntryReview {
     }
     // Stock received: ask the cost so profit can be worked out; the owner may skip.
     // A skip only counts when the owner's own answer says so.
-    const costSkipped = a.type === "stock_purchase" && a.costSkipped && amount === null
-      && parts.some((p) => p.line > 0 && SKIP_WORDS.test(p.text));
+    const costSkipped = a.type === "stock_purchase" && amount === null && (options.quick
+      || (a.costSkipped && parts.some((p) => p.line > 0 && SKIP_WORDS.test(p.text))));
     if (a.type === "stock_purchase" && amount === null && quantity !== null && !costSkipped
       && !questions.some((q) => q.action === index && (q.field === "amount" || q.field === "currency"))) {
       ask(index, "cost", `What did the ${quantity}${unit && unit !== "pieces" ? ` ${unit}` : ""} ${product ?? "stock"} cost in total? Say "skip" if you don't know — profit will show as incomplete.`);

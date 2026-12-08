@@ -10,7 +10,7 @@ jest.mock("@/lib/firebase/admin", () => ({ getAdminDb: () => db }));
 
 import { handleTurn, type TurnDeps, type TurnInput } from "@/lib/conversation/turn";
 import { firestoreStateStore } from "@/lib/conversation/store";
-import { commitEntry, previewEntry, reverseEntry } from "@/lib/ledger/firestore";
+import { commitEntry, previewEntry, reverseEntry, replayCommittedEntry } from "@/lib/ledger/firestore";
 import { getTodayTransactions } from "@/lib/whatsapp/session";
 import { planSchema, type EntryPlan, type PlanAction } from "@/lib/transactions/entry-plan";
 import type { InterpretInput, InterpretResult } from "@/lib/transactions/interpret-entry";
@@ -84,12 +84,11 @@ beforeEach(() => {
   interpret.mockClear();
 });
 
-it("asks for missing units and the soap total, saving nothing until YES", async () => {
+it("asks only for the unknown sale total, without a units/cost checklist", async () => {
   const asked = await say(MESSAGE);
   expect(asked.outcome).toBe("asked");
-  expect(asked.reply).toMatch(/unit is the 234 gari/);
-  expect(asked.reply).toMatch(/unit is the 45 oil/);
-  expect(asked.reply).toMatch(/total sale value for soap/);
+  expect(asked.reply).toMatch(/How much for 34 soap/);
+  expect(asked.reply).not.toMatch(/unit is|cost|YES/);
   expect(asked.reply).toMatch(/Nothing has been saved/);
   expect(db.all("transactions")).toHaveLength(0);
 
@@ -101,20 +100,19 @@ it("asks for missing units and the soap total, saving nothing until YES", async 
   delete script[`${MESSAGE}\nyes`];
 });
 
-it("merges answers into the same draft, reviews, then saves exactly once", async () => {
+it("merges the answer and saves immediately, with no separate YES step", async () => {
   await say(MESSAGE);
   const review = await say(ANSWER.replace(/^/, ""), "telegram").catch((e) => { throw e; });
   // The draft now holds the original line plus the answer line.
   expect(interpret).toHaveBeenLastCalledWith(expect.objectContaining({ text: `${MESSAGE}\n${ANSWER}` }));
-  expect(review.outcome).toBe("review");
-  expect(review.reply).toMatch(/Check these 3 entries/);
-  expect(review.reply).toMatch(/qty 234 bags · cost not given/);
+  expect(review.outcome).toBe("saved");
+  expect(review.reply).not.toMatch(/Reply.*YES|Check these/);
   expect(review.reply).toMatch(/GH₵170/);
-  expect(db.all("transactions")).toHaveLength(0);
+  expect(db.all("transactions")).toHaveLength(3);
 
   const saved = await say("YES");
-  expect(saved.outcome).toBe("saved");
-  expect(saved.reply).toMatch(/Saved 3 entries/);
+  expect(saved.outcome).toBe("command");
+  expect(review.reply).toMatch(/Saved 3 entries/);
   expect(db.all("transactions")).toHaveLength(3);
   expect(db.get("inventory/soap")!.quantity).toBe(66);
 
@@ -132,7 +130,7 @@ it("keeps the draft through a Groq outage and continues afterwards", async () =>
   expect(failed.reply).toMatch(/nothing was saved/);
   script[`${MESSAGE}\n${ANSWER}`] = answeredPlan;
   const retried = await say(ANSWER);
-  expect(retried.outcome).toBe("review");
+  expect(retried.outcome).toBe("saved");
 });
 
 it("rejects the whole entry when stock is short, without partial saves", async () => {
@@ -150,21 +148,18 @@ it("rejects the whole entry when stock is short, without partial saves", async (
   expect(db.all("inventory")).toHaveLength(1);
 });
 
-it("undo asks first, then reverses the whole last entry once", async () => {
+it("undo reverses the last automatic entry in one message", async () => {
   await say(MESSAGE); await say(ANSWER); await say("yes");
   const prompt = await say("undo");
-  expect(prompt.outcome).toBe("undo_prompt");
-  expect(db.all("transactions").some((t) => t.deleted)).toBe(false);
-  const done = await say("yes");
-  expect(done.outcome).toBe("undone");
+  expect(prompt.outcome).toBe("undone");
   expect(db.all("transactions").every((t) => t.deleted)).toBe(true);
   expect(db.get("inventory/soap")!.quantity).toBe(100);
   expect((await say("undo")).reply).toMatch(/no recent entry/);
 });
 
-it("NO cancels a reviewed draft", async () => {
-  await say(MESSAGE); await say(ANSWER);
-  expect((await say("no")).outcome).toBe("cancelled");
+it("cancel drops an unanswered draft", async () => {
+  await say(MESSAGE);
+  expect((await say("cancel")).outcome).toBe("cancelled");
   expect((await say("yes")).reply).toMatch(/nothing waiting/);
   expect(db.all("transactions")).toHaveLength(0);
 });
@@ -173,7 +168,7 @@ it("menu commands work without calling Groq, and reports keep the draft", async 
   await say(MESSAGE);
   const report = await say("balance");
   expect(report.reply).toMatch(/^REPORT:summary/);
-  expect(report.reply).toMatch(/still have an entry waiting/);
+  expect(report.reply).toMatch(/Answer the last question/);
   expect(interpret).toHaveBeenCalledTimes(1);
 });
 
@@ -204,4 +199,47 @@ it("entries are never limited; reports are limited by plan", async () => {
   const q = await handleTurn({ channel: "whatsapp", key: "w2", user, business, plan: "free", text: "debts" }, limited);
   expect(q.outcome).toBe("limit");
   expect(q.reply).toMatch(/Recording entries is still unlimited/);
+});
+
+it("automatically saves a typo-filled short message using the business's known price", async () => {
+  const text = "slod 3 saop";
+  script[text] = record([text], [act({ type: "sale", clauses: [0], quantity: 3, productName: "soap", productMention: "saop" })]);
+  const quick: TurnDeps = { ...deps, loadContext: async () => ({ products: [{ name: "soap", unit: "pieces", sellingPrice: 5 }], people: [] }) };
+  const saved = await handleTurn({ channel: "telegram", key: "fast", user, business, plan: "free", text }, quick);
+  expect(saved.outcome).toBe("saved");
+  expect(saved.reply).toContain("GH₵15");
+  expect(saved.reply).not.toMatch(/YES|Check before|Reply.*save/);
+  expect(db.all("transactions")).toHaveLength(1);
+  expect(db.get("inventory/soap")!.quantity).toBe(97);
+});
+
+it("reserves the send before posting so concurrent messages cannot post twice", async () => {
+  const text = "sold 3 soap for 15 cedis";
+  script[text] = record([text], [act({ type: "sale", clauses: [0], quantity: 3, unit: "pieces", productName: "soap", amount: 15 })]);
+  const replies = await Promise.all([say(text), say(text)]);
+  expect(replies.map((r) => r.outcome).sort()).toEqual(["busy", "saved"]);
+  expect(db.all("transactions")).toHaveLength(1);
+  expect(db.get("inventory/soap")!.quantity).toBe(97);
+});
+
+it("recovers a lost confirmation without interpreting or charging the entry twice", async () => {
+  const text = "sold 3 soap for 15 cedis";
+  script[text] = record([text], [act({ type: "sale", clauses: [0], quantity: 3, unit: "pieces", productName: "soap", amount: 15 })]);
+  let loseReply = true;
+  const resilient: TurnDeps = { ...deps,
+    replay: (input) => replayCommittedEntry(input, db as never),
+    commit: async (input) => {
+      const result = await commitEntry(input, db as never);
+      if (loseReply) { loseReply = false; throw new Error("reply lost after commit"); }
+      return result;
+    },
+  };
+  const input: TurnInput = { channel: "telegram", key: "resilient", user, business, plan: "free", text };
+  expect((await handleTurn(input, resilient)).outcome).toBe("error");
+  expect(db.all("transactions")).toHaveLength(1);
+  const retried = await handleTurn({ ...input, text: "retry" }, resilient);
+  expect(retried.outcome).toBe("saved");
+  expect(interpret).toHaveBeenCalledTimes(1);
+  expect(db.all("transactions")).toHaveLength(1);
+  expect(db.get("inventory/soap")!.quantity).toBe(97);
 });

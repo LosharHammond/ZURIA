@@ -3,7 +3,10 @@
 ZURIA helps small businesses in Ghana keep their books: stock in and out at
 cost, sales, expenses, customer debts, suppliers, loans and tax — written in
 plain language on the web app, Telegram or WhatsApp (Twilio sandbox). Every
-entry is shown to the owner to check before it is saved. From the same
+clear entry is recorded as soon as it is sent, with a short receipt and Undo.
+Groq handles spelling mistakes and shorthand. Known units and selling prices
+come from the owner's stock list or recent sales; only genuinely missing
+financial information needs a short answer. From the same
 entries ZURIA produces profit and loss, a balance sheet, cash / mobile money
 / bank balances, stock value, statements, receipts and CSV exports for an
 accountant. Recording is unlimited on every plan; plans limit reports.

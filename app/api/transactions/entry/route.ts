@@ -17,7 +17,8 @@ import { verifyIdToken, getAdminDb } from "@/lib/firebase/admin";
 import { collections } from "@/lib/firebase/collections";
 import { rateLimit } from "@/lib/rate-limit";
 import { LedgerError } from "@/lib/ledger/core";
-import { previewEntry } from "@/lib/ledger/firestore";
+import { previewEntry, commitEntry, replayCommittedEntry } from "@/lib/ledger/firestore";
+import { loadEntryContext } from "@/lib/transactions/load-context";
 import { planSchema, toLedgerActions, MAX_ENTRY_TEXT, MAX_ENTRY_DRAFT, MAX_ENTRY_ACTIONS } from "@/lib/transactions/entry-plan";
 import { interpretMessage } from "@/lib/transactions/interpret-entry";
 import { saveReviewedEntry, undoEntries } from "@/lib/transactions/save-entry";
@@ -29,6 +30,7 @@ const logger = createLogger("api:transactions-entry");
 const businessId = z.string().min(1).max(120).regex(/^[^/]+$/);
 const draft = z.string().trim().min(1).max(MAX_ENTRY_DRAFT).refine((t) => t.split("\n").every((line) => line.length <= MAX_ENTRY_TEXT), `Each line must be ${MAX_ENTRY_TEXT} characters or fewer`);
 const requestSchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("record"), businessId, text: draft, requestId: z.string().uuid(), questions: z.array(z.string().max(240)).max(MAX_ENTRY_ACTIONS).optional() }),
   z.object({ mode: z.literal("review"), businessId, text: draft, questions: z.array(z.string().max(240)).max(MAX_ENTRY_ACTIONS).optional() }),
   z.object({ mode: z.literal("save"), businessId, text: draft, requestId: z.string().uuid(), plan: planSchema }),
   z.object({ mode: z.literal("undo"), businessId, requestId: z.string().uuid(), transactionIds: z.array(z.string().min(1).max(200)).min(1).max(20) }),
@@ -54,6 +56,19 @@ export async function POST(req: Request) {
     const business = await getAdminDb().collection(collections.businesses).doc(body.businessId).get();
     if (!business.exists || (business.data() as Partial<Business>).ownerId !== decoded.uid) {
       return json({ error: "This business is not available for your account." }, 403);
+    }
+
+    if (body.mode === "record") {
+      const identity = { uid: decoded.uid, businessId: body.businessId, requestId: body.requestId, text: body.text };
+      const replay = await replayCommittedEntry(identity);
+      if (replay) return json({ saved: true, ...replay });
+      const context = await loadEntryContext(body.businessId);
+      const result = await interpretMessage({ text: body.text, pendingQuestions: body.questions, userId: decoded.uid, quick: true, context });
+      if (!result.ok) return json({ error: result.message, reason: result.reason }, 503);
+      if (!result.review) return json({ saved: false, plan: result.plan, review: null, message: "Tell me what you sold, bought, spent or received. For reports, open Books." });
+      if (!result.review.ready) return json({ saved: false, plan: result.plan, review: result.review, notes: [] });
+      const saved = await commitEntry({ ...identity, actions: toLedgerActions(result.review), channel: "web" });
+      return json({ saved: true, ...saved });
     }
 
     if (body.mode === "review") {
@@ -93,6 +108,7 @@ export async function POST(req: Request) {
     }
     logger.error("entry request failed", { mode: body.mode, err: error instanceof Error ? error.name : "unknown" });
     if (body.mode === "review") return json({ error: "Couldn't review that entry. Please try again. Nothing was saved." }, 503);
+    if (body.mode === "record") return json({ error: "I couldn't confirm that send. Send it again to check safely — it won't be added twice." }, 503);
     if (body.mode === "save") return json({ error: "Couldn't confirm the save. Press save again to check safely — it won't be saved twice." }, 503);
     return json({ error: "Couldn't confirm the undo. Try again — it won't be undone twice." }, 503);
   }

@@ -47,7 +47,7 @@ it("WhatsApp: 'sold 34 soap' asks for the total — no GH₵34 sale is saved", a
   const res = await twilio("sold 34 soap", "SM1");
   const xml = await res.text();
   expect(res.status).toBe(200);
-  expect(xml).toContain("total sale value for soap");
+  expect(xml).toContain("How much for 34 soap");
   expect(db.all("transactions")).toHaveLength(0);
 });
 
@@ -71,7 +71,7 @@ it("Telegram: a linked chat uses the same shared flow", async () => {
   groqStructured.mockResolvedValue({ ok: true, json: proposal("sold 34 soap"), model: "m", inputTokens: 1, outputTokens: 1, latencyMs: 1 });
   await handleTelegram({ update_id: 1, message: { chat: { id: 555 }, from: { first_name: "Ama" }, text: "sold 34 soap" } });
   expect(sent).toHaveLength(1);
-  expect(sent[0].text).toContain("total sale value for soap");
+  expect(sent[0].text).toContain("How much for 34 soap");
   expect(db.all("transactions")).toHaveLength(0);
 });
 

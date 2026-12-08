@@ -142,9 +142,24 @@ export async function commitEntry(input: CommitInput, db: Firestore = getAdminDb
     writeEffects(tx, db, effects);
     tx.create(receiptRef, clean({
       kind: "entry", uid: input.uid, businessId: input.businessId, channel: input.channel,
-      requestId: input.requestId, digest, text: input.text.slice(0, 2000), createdAt: now, result: effects,
+      requestId: input.requestId, digest, textDigest: digestOf(input.text), text: input.text.slice(0, 4000), createdAt: now, result: effects,
     }));
     return { ...effects, entryId: key, replayed: false };
+  });
+}
+
+/** Resolve an uncertain send before calling the model again. Ownership is rechecked. */
+export async function replayCommittedEntry(input: { uid: string; businessId: string; requestId: string; text: string }, db: Firestore = getAdminDb()): Promise<CommitResult | null> {
+  return db.runTransaction(async (tx) => {
+    const receipt = await tx.get(db.collection(RECEIPTS).doc(receiptKey(input.uid, input.requestId)));
+    await assertOwner(tx, db, input.businessId, input.uid);
+    if (!receipt.exists) return null;
+    const data = receipt.data()!;
+    const matches = data.textDigest ? data.textDigest === digestOf(input.text) : data.text === input.text;
+    if (data.kind !== "entry" || data.businessId !== input.businessId || !matches) {
+      throw new LedgerError("That send has changed. Start a new entry.", "changed");
+    }
+    return { ...(data.result as EntryEffects), entryId: receiptKey(input.uid, input.requestId), replayed: true };
   });
 }
 

@@ -1,12 +1,13 @@
 # How ZURIA records an entry
 
-One flow serves the website, Telegram and WhatsApp. Language interpretation,
-review and saving are separate steps, and only the last one writes.
+One fast flow serves the website, Telegram and WhatsApp. The owner sends a
+short note; clear entries save automatically with Undo. Interpretation and
+deterministic financial validation still happen on the server.
 
 ```
- owner's words ──► interpret (Groq) ──► review (deterministic) ──► confirm ──► commit (atomic)
-                   lib/transactions/     lib/transactions/          owner       lib/ledger/
-                   interpret-entry.ts    entry-plan.ts              (Save/YES)  core.ts + firestore.ts
+ owner's words + business facts ──► Groq ──► validation ──► atomic commit ──► Saved / Undo
+                                              │
+                                       one short question, only if needed
 ```
 
 ## 1. Interpret — Groq only
@@ -34,21 +35,36 @@ and turns every problem into a question:
 - every clause must be found in the text, in order; uncovered words other
   than linking words become a question; every action/detail clause must be
   used — nothing is silently dropped;
-- every number must be written in the action's own clauses; one written
+- numbers must be written in the action's own clauses or be a verified usual
+  selling price for that exact business item and unit; one written
   number cannot be both a count and money;
 - a number written before the item or a unit ("sold 34 soap", "add 45 oil")
   is a count, never money, whatever its size;
 - totals from unit prices are computed here (3 × GH₵20 = GH₵60);
 - money is GHS only; foreign currency is never relabelled;
-- units must be written, except a count directly before a countable item
-  ("34 soap" = 34 pcs); goods sold by measure (gari, oil, rice…) always need
-  a unit; units are never converted (`gari (kg)` and `gari (bags)` are
-  separate stock items);
+- quick recording uses a uniquely matching known unit; a new stock item's
+  unstated unit remains unknown. Conflicting known units need one choice.
+  Units are never converted (`gari (kg)` and `gari (bags)` stay separate);
 - debts and loans need a named person from the message;
-- "change" is always clarified unless an answer line explains it.
+- ordinary cash change already returned is not a separate expense. Ambiguous
+  unpaid change or another financial meaning still needs clarification.
 
-Only a review with no questions (`ready`) can be saved. Saving re-runs the
-review on the server, so a stale or edited proposal cannot add numbers.
+Only a validated plan with no unresolved questions can be saved. The normal
+web `record` operation never accepts a client-generated plan or catalogue.
+`load-context.ts` reads this business's catalogue, names and recent sales;
+saved prices take precedence over recent prices. Obvious spelling variants
+are verified against the literal mention and a unique known product. The
+owner's original text stays on the transaction.
+
+Missing stock cost is optional: quantities can be recorded now, with unknown
+cost and incomplete profit. No zero cost or price is invented. The old
+`review`/`save` operations remain available for older clients with their
+stricter explicit-review policy.
+
+An uncertain send is resolved from its receipt before another model call.
+Receipt text digests bind retries to the original text. Chat turns reserve
+the draft's idempotency ID before committing, using conversation-state version
+checks. Clear entries auto-save; the chat `undo` command reverses immediately.
 
 ## 3. Commit — atomic ledger
 
@@ -130,13 +146,13 @@ names exactly one receipt or one statement.
 | | Website | Telegram | WhatsApp (Twilio sandbox) |
 |---|---|---|---|
 | Identity | Firebase ID token | chat linked by phone + PIN (`telegram_links`) | phone + PIN session (`whatsapp_sessions`) |
-| Entry point | `POST /api/transactions/entry` (`review`/`save`/`undo`) | `lib/telegram/handler.ts` | `lib/whatsapp/handler.ts` |
+| Entry point | `POST /api/transactions/entry` (`record`/`undo`; legacy `review`/`save`) | `lib/telegram/handler.ts` | `lib/whatsapp/handler.ts` |
 | Shared code | review + ledger | `lib/conversation/turn.ts` | `lib/conversation/turn.ts` |
 | Request ID | browser UUID kept across retries | draft ID | draft ID |
 | Webhook dedupe | — | `update_id` | `MessageSid` |
 
 `handleTurn()` keeps a per-chat draft in `conversation_states`: answers are
-appended to the same draft, a complete review asks for *YES*, and while
+appended to the same draft, a complete entry saves immediately, and while
 questions are open "yes"/"no" are treated as answers (only *cancel*
 discards). A small fixed menu (yes/no/cancel, help, undo, lock, balance,
 debts, loans, stock, reports, subscribe) works without Groq. Reports are

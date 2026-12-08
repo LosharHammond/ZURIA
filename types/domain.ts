@@ -158,7 +158,7 @@ export const SUBSCRIPTION_TIERS: Record<SubscriptionPlan, SubscriptionTier> = {
     messageLimit: 15,
     features: [
       "Text entries on web, Telegram and WhatsApp",
-      "Natural-language entries (Ghanaian English and Pidgin), reviewed before saving",
+      "Quick entries in Ghanaian English and Pidgin, with Undo",
       "Sales, expense & debt logging",
       "Simple debt tracking",
       "Daily business summary",
@@ -522,7 +522,7 @@ export interface InventoryItem {
   /** Units whose cost is known, and their total cost — gives the average cost. */
   costedQuantity?: number;
   costedValue?: number;
-  /** Owner's usual selling price per unit (display only; never used to fill entries). */
+  /** Owner's usual selling price per unit; quick recording uses it for the matching item and unit. */
   sellingPrice?: number | null;
   lowStockThreshold: number;
   currency: "GHS, Cedis";

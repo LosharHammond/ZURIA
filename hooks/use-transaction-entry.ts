@@ -30,7 +30,6 @@ export function useTransactionEntry() {
   const [text, setTextValue] = useState("");
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [answerLines, setAnswerLines] = useState<string[]>([]);
-  const [plan, setPlan] = useState<EntryPlan | null>(null);
   const [review, setReview] = useState<EntryReview | null>(null);
   const [notes, setNotes] = useState<string[]>([]);
   const [busy, setBusy] = useState<null | "review" | "save" | "undo">(null);
@@ -51,15 +50,15 @@ export function useTransactionEntry() {
   }, []);
 
   const resetReview = () => {
-    setPlan(null); setReview(null); setNotes([]); setAnswers({}); setAnswerLines([]);
+    setReview(null); setNotes([]); setAnswers({}); setAnswerLines([]);
     requestId.current = null;
   };
 
   const setText = useCallback((value: string) => {
     if (busyRef.current) return;
     setTextValue(value);
-    setPlan(null); setReview(null); setNotes([]); setAnswers({}); setAnswerLines([]);
-    setError(null); setInfo(null); setSaved(null);
+    setReview(null); setNotes([]); setAnswers({}); setAnswerLines([]);
+    setError(null); setInfo(null);
     requestId.current = null;
   }, []);
 
@@ -84,15 +83,16 @@ export function useTransactionEntry() {
   const currentDraft = (extra: string[] = answerLines) => draftText(text, extra);
 
   /** Review the message (and any answers given so far). */
-  async function runReview() {
+  async function runReview(answerOverride?: string) {
     if (busyRef.current || !text.trim()) return;
     if (text.length > MAX_ENTRY_TEXT) {
       setError(`Please shorten this entry to ${MAX_ENTRY_TEXT} characters. Your text is kept and nothing was saved.`);
       return;
     }
-    const newAnswers = review ? review.questions.map((_, i) => answers[i]?.trim() ?? "").filter(Boolean) : [];
+    const answer = (answerOverride ?? answers[0])?.trim();
+    const newAnswers = review && answer ? [`Answer to "${review.questions[0]?.text}": ${answer}`] : [];
     if (review && review.questions.length && !newAnswers.length) {
-      setError("Type an answer to at least one question, then update the review.");
+      setError("Type your answer, then send.");
       return;
     }
     const lines = [...answerLines, ...newAnswers];
@@ -100,15 +100,16 @@ export function useTransactionEntry() {
       setError("This entry and its answers are too long. Edit it into smaller entries. Your text is kept and nothing was saved.");
       return;
     }
-    busyRef.current = true; setBusy("review"); setError(null); setInfo(null); setSaved(null);
+    busyRef.current = true; setBusy("review"); setError(null); setInfo(null);
+    requestId.current ??= crypto.randomUUID();
     try {
-      const data = await call<{ plan: EntryPlan; review: EntryReview | null; notes?: string[]; message?: string }>({
-        mode: "review", text: currentDraft(lines), questions: review?.questions.map((q) => q.text),
+      const data = await call<({ saved: true } & EntrySaveResult) | { saved: false; plan: EntryPlan; review: EntryReview | null; notes?: string[]; message?: string }>({
+        mode: "record", requestId: requestId.current, text: currentDraft(lines), questions: review?.questions.slice(0, 1).map((q) => q.text),
       });
+      if (data.saved) { await acceptSaved(data); return; }
       if (!data.review) { setInfo(data.message ?? null); return; }
       setAnswerLines(lines); setAnswers({});
-      setPlan(data.plan); setReview(data.review); setNotes(data.notes ?? []);
-      requestId.current = null;
+      setReview(data.review); setNotes(data.notes ?? []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't review this entry. Nothing was saved.");
     } finally {
@@ -116,13 +117,7 @@ export function useTransactionEntry() {
     }
   }
 
-  async function save() {
-    if (busyRef.current || !plan || !review?.ready) return;
-    busyRef.current = true; setBusy("save"); setError(null);
-    // The same ID is reused on retry, so a lost response can never save twice.
-    requestId.current ??= crypto.randomUUID();
-    try {
-      const result = await call<EntrySaveResult>({ mode: "save", text: currentDraft(), plan, requestId: requestId.current });
+  async function acceptSaved(result: EntrySaveResult) {
       const store = useAppStore.getState();
       store.setTransactions(merge(store.transactions, result.transactions));
       store.setInventory(merge(store.inventory, result.inventory));
@@ -137,11 +132,6 @@ export function useTransactionEntry() {
       setSaved({ transactions: result.transactions, untrackedProducts: result.untrackedProducts ?? [], replayed: result.replayed });
       setTextValue(""); resetReview();
       undoRequestId.current = null;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't confirm the save. Press save again to check safely.");
-    } finally {
-      busyRef.current = false; setBusy(null);
-    }
   }
 
   async function undoSaved() {
@@ -176,11 +166,11 @@ export function useTransactionEntry() {
   }
 
   const phase: EntryPhase = busy === "save" ? "saving" : busy === "review" ? "reviewing"
-    : saved ? "saved" : review ? (review.ready ? "ready" : "answering") : "writing";
+    : review ? (review.ready ? "ready" : "answering") : saved ? "saved" : "writing";
 
   return {
     text, setText, answers, setAnswer, answerLines, review, notes, phase, busy, error, info, saved, queued,
-    runReview, save, undoSaved, editMessage, reviewQueued, discardQueued,
+    runReview, sendAnswer: (value: string) => runReview(value), save: runReview, undoSaved, editMessage, reviewQueued, discardQueued,
   };
 }
 

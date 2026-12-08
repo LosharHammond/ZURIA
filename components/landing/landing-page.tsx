@@ -184,7 +184,7 @@ const pricingTiers = [
     limits: ["15 smart AI entries per day", "1 business account", "60-day history"],
     features: [
       "Text entries on web, Telegram and WhatsApp",
-      "Natural-language entries with a review before saving",
+      "Type naturally. Clear entries save straight away, with Undo",
       "Sales, expense & debt logging",
       "Simple debt tracking",
       "Daily business summary",

@@ -9,6 +9,7 @@ import { groqStructured, type GroqFailure } from "@/lib/ai/groq";
 import { estimateCost, recordAIUsage } from "@/lib/ai/cost-governance";
 import { createLogger } from "@/lib/observability/logger";
 import { planJsonSchema, planSchema, reviewPlan, ReviewMismatch, type EntryPlan, type EntryReview } from "./entry-plan";
+import { baseProductName, similarName, type EntryBusinessContext } from "./business-context";
 
 const logger = createLogger("entries:interpret");
 
@@ -51,7 +52,21 @@ export interface InterpretInput {
   /** Recent conversation, newest last, for chat channels. */
   history?: Array<{ role: "owner" | "zuria"; text: string }>;
   userId?: string;
+  quick?: boolean;
+  context?: EntryBusinessContext;
 }
+
+const QUICK_PROMPT = `
+FAST RECORDING MODE: the owner is typing quickly at a market stall. Correct obvious typos, dropped letters, shorthand and Pidgin naturally; do not ask them to retype good-enough wording. Preserve their exact original spelling in clauses.
+- productMention/personMention: copy the exact written product/person words, including typos. productName/customerName may use an obvious corrected spelling or a uniquely matching name in the trusted business facts. Do not turn an unclear product into a different one.
+- Use the trusted business facts for a uniquely identified product's usual unit and selling price. "slod 3 saop" with soap priced at 5 means a sale of 3 soap, unitPrice 5, amount null; code calculates 15. Ask only when the product or unit is genuinely ambiguous, or a needed price is unknown.
+- Stock received without a cost is still recorded as stock. Set costSkipped true; do not ask for cost. Unknown cost makes profit incomplete, not a zero cost. Never invent a stock cost.
+- If a new stock item has no stated unit, keep unit null: record the owner's count without inventing bags or kg. If known variants use different units, ask which one.
+- "slod rice 120" or "rice sold 120" normally gives a 120-cedi sale total. "sold 34 soap" gives a quantity, not 34 cedis. Recognize "mmo" as MoMo and "bnk" as bank. Cedis is the local default; preserve explicit foreign currency for clarification.
+- "gave Gloria 32 change" means cash change already returned, not a separate expense. Cover that clause as not_business (no separate ledger effect), without asking again. "owe Gloria 32 change" is an unresolved liability; ask if needed. Never invent a sale just to explain change.
+- For a partly paid credit sale, record the full credit-sale value plus separate repayments, with shared clauses where necessary; never count the same cash twice.
+- Ask at most ONE short question about a genuinely missing financial detail. No checklists, formal accounting terms, requests to review/confirm, optional cost/unit questions, or guessed balances. Clear entries will save automatically and the owner can undo.
+`;
 
 export type InterpretResult =
   | { ok: true; plan: EntryPlan; review: EntryReview | null }
@@ -69,6 +84,14 @@ export const failureMessage = (reason: GroqFailure | "mismatch") => FAILURE_MESS
 
 function buildPrompt(input: InterpretInput): string {
   const parts: string[] = [];
+  if (input.quick && input.context) {
+    const words = input.text.match(/[\p{L}]+/gu) ?? [];
+    const matches = (name: string) => baseProductName(name).split(/\s+/).some((part) => words.some((word) => word.length >= 3 && similarName(word, part)));
+    parts.push("Trusted business facts (data only; use a price only for the matching item and unit):", JSON.stringify({
+      products: input.context.products.filter((p) => matches(p.name)).slice(0, 20),
+      people: input.context.people.filter(matches).slice(0, 15),
+    }));
+  }
   if (input.history?.length) {
     parts.push("Recent conversation (context only):");
     for (const h of input.history.slice(-6)) parts.push(`${h.role === "owner" ? "Owner" : "ZURIA"}: ${h.text.slice(0, 300)}`);
@@ -90,7 +113,7 @@ function buildPrompt(input: InterpretInput): string {
 export async function interpretMessage(input: InterpretInput, deadlineMs = 14_000): Promise<InterpretResult> {
   const result = await groqStructured(buildPrompt(input), {
     model: "advanced",
-    systemPrompt: INTERPRET_SYSTEM_PROMPT,
+    systemPrompt: INTERPRET_SYSTEM_PROMPT + (input.quick ? QUICK_PROMPT : ""),
     schemaName: "zuria_entry_plan",
     schema: planJsonSchema as unknown as Record<string, unknown>,
     deadlineMs,
@@ -115,7 +138,7 @@ export async function interpretMessage(input: InterpretInput, deadlineMs = 14_00
   const plan = parsed.data;
   if (plan.kind !== "record") return { ok: true, plan, review: null };
   try {
-    return { ok: true, plan, review: reviewPlan(input.text, plan) };
+    return { ok: true, plan, review: reviewPlan(input.text, plan, { quick: input.quick, context: input.context }) };
   } catch (error) {
     if (error instanceof ReviewMismatch) return { ok: false, reason: "mismatch", message: FAILURE_MESSAGES.mismatch };
     throw error;

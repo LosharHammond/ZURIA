@@ -5,7 +5,7 @@ function run(script, args = []) {
   if (result.error || result.status !== 0) process.exit(result.status || 1);
 }
 const production = process.env.VERCEL_ENV === 'production';
-if (process.env.ZURIA_GROQ_SMOKE === '1') {
+if (['1', 'quick'].includes(process.env.ZURIA_GROQ_SMOKE ?? '')) {
   run('node_modules/jest/bin/jest.js', ['--runInBand', '--no-coverage', '--testMatch', '**/__tests__/live/*.live.ts']);
 }
 if (production) run('scripts/deploy-firestore-rules.mjs');

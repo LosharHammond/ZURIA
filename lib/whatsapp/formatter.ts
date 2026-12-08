@@ -270,7 +270,7 @@ export function fmtHelp(
     `Your plan: *${planBadge}*`,
     "",
     "Tell me what happened. Several things in one message is fine.",
-    "I'll ask about anything missing, then show you each entry — reply *YES* to save, *undo* to reverse the last one.",
+    "Type it your way — I'll record it and send a short reply. Send *undo* if you made a mistake.",
     "",
     "*Recording your business:*",
     ...examples,

@@ -51,17 +51,7 @@ export function actionLine(a: ReviewedAction, index: number): string {
 }
 
 export function fmtQuestions(review: EntryReview): string {
-  const lines = ["📝 *Almost there — I need a few details before saving:*", ""];
-  if (review.actions.length) {
-    review.actions.forEach((a, i) => lines.push(actionLine(a, i)));
-    lines.push("");
-  }
-  review.questions.forEach((q) => {
-    const tag = q.action !== null && review.actions.length > 1 ? `(${q.action + 1}) ` : "";
-    lines.push(`• ${tag}${safe(q.text)}`);
-  });
-  lines.push("", "_Reply with the details. Nothing has been saved yet. Send *cancel* to drop this entry._");
-  return lines.join("\n");
+  return `${safe(review.questions[0]?.text ?? "What happened?")}\n\n_Reply here. Nothing has been saved yet._`;
 }
 
 export function fmtReview(review: EntryReview, notes: string[] = []): string {
@@ -82,21 +72,18 @@ export function fmtSaved(params: {
   todayOut: number;
   replayed: boolean;
 }): string {
-  const { transactions, inventory, untrackedProducts, todayIn, todayOut, replayed } = params;
+  const { transactions, replayed } = params;
   const n = transactions.length;
   const lines = [replayed ? `✅ *Already saved* — ${n === 1 ? "this entry was" : `these ${n} entries were`} saved earlier.` : `✅ *Saved ${n === 1 ? "1 entry" : `${n} entries`}.*`, ""];
-  for (const t of transactions) {
+  for (const t of transactions.slice(0, 3)) {
     const what = safe(t.productName ?? t.customerName ?? t.rawText);
     const q = quantityText(t.quantity, t.unit ?? null);
     const money = t.type === "stock_adjustment" ? (t.adjustmentReason ?? "adjusted")
       : t.type === "stock_purchase" && t.amount === 0 ? "cost not given" : formatMoney(t.amount);
     lines.push(`• ${VERB[t.type]} — ${what}${q ? ` · ${q}` : ""} · ${money}`);
   }
-  const low = inventory.filter((i) => i.quantity !== null && i.quantity <= i.lowStockThreshold);
-  if (low.length) lines.push("", `⚠️ Low stock: ${low.map((i) => `${safe(i.productName ?? "item")} (${i.quantity} left)`).join(", ")}`);
-  if (untrackedProducts.length) lines.push("", `_Stock isn't tracked for ${untrackedProducts.map(safe).join(", ")}. Record stock received to track it._`);
-  if (transactions.some((t) => t.cogsIncomplete)) lines.push("", "_Some goods sold had no recorded cost, so profit for them is incomplete._");
-  lines.push("", `Today so far: in ${formatMoney(todayIn)} · out ${formatMoney(todayOut)}`, "_Made a mistake? Send *undo*._");
+  if (transactions.length > 3) lines.push(`…and ${transactions.length - 3} more. All recorded.`);
+  lines.push("", "_Made a mistake? Send *undo*._");
   return lines.join("\n");
 }
 
