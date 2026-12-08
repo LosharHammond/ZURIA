@@ -53,6 +53,11 @@ it("without a key, fails clearly and never calls the API", async () => {
   expect(create).not.toHaveBeenCalled();
 });
 
+it("rejects a token-truncated response even when its JSON happens to parse", async () => {
+  create.mockResolvedValue({ ...ok({ actions: [] }), choices: [{ message: { content: '{"actions":[]}' }, finish_reason: "length" }] });
+  expect(await groqStructured("many actions", { ...opts, maxAttempts: 1 })).toEqual({ ok: false, reason: "invalid_output" });
+});
+
 it("stops retrying when the deadline is spent", async () => {
   create.mockImplementation(() => new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error("t"), { status: 504 })), 1_200)));
   const started = Date.now();
@@ -62,6 +67,11 @@ it("stops retrying when the deadline is spent", async () => {
 });
 
 describe("interpretMessage", () => {
+  it("provides enough output space for a complex entry instead of the old 1800-token cap", async () => {
+    create.mockResolvedValue(ok({ kind: "chat", query: null, command: null, reply: "Please clarify", clauses: [], actions: [], questions: [] }));
+    await interpretMessage({ text: "many activities ".repeat(30) });
+    expect(create.mock.calls[0][0].max_completion_tokens).toBe(5000);
+  });
   it("passes the draft, earlier questions and the shared prompt", async () => {
     create.mockResolvedValue(ok({ kind: "chat", query: null, command: null, reply: "Hello!", clauses: [], actions: [], questions: [] }));
     const r = await interpretMessage({ text: "hello\nmore", pendingQuestions: ["What unit?"] });

@@ -21,6 +21,13 @@ const record = (clauses: Array<string | Clause>, actions: PlanAction[], question
   });
 const asked = (r: ReturnType<typeof reviewPlan>) => r.questions.map((q) => q.text).join(" | ");
 
+it("accepts more than ten proposed activities while keeping an explicit upper bound", () => {
+  const proposal = record(Array.from({ length: 11 }, (_, i) => `Paid expense ${i + 1} cedis`),
+    Array.from({ length: 11 }, (_, i) => act({ type: "expense", clauses: [i], amount: i + 1 })));
+  expect(proposal.actions).toHaveLength(11);
+  expect(planSchema.safeParse({ ...proposal, actions: Array.from({ length: 21 }, () => proposal.actions[0]) }).success).toBe(false);
+});
+
 describe("the reported three-action message", () => {
   const text = "I received 234 gari today, add 45 oil to the inventory then sold 34 soap";
   const good = record(

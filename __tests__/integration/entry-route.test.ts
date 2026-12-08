@@ -122,8 +122,17 @@ it("rejects unauthenticated and malformed requests before any work", async () =>
   (verifyIdToken as jest.Mock).mockResolvedValueOnce(null);
   expect((await post({ mode: "review", businessId: "shop", text: "x" })).status).toBe(401);
   expect((await post({ mode: "review", businessId: "../x", text: "x" })).status).toBe(400);
-  expect((await post({ mode: "review", businessId: "shop", text: "x".repeat(501) })).status).toBe(400);
+  expect((await post({ mode: "review", businessId: "shop", text: "x".repeat(2001) })).status).toBe(400);
   expect(groqStructured).not.toHaveBeenCalled();
+});
+
+it("reviews a complete paragraph beyond the former 500-character limit without saving", async () => {
+  const text = `${"Hello. ".repeat(80)}Sold soap for GH₵34.`;
+  modelReturns({ ...plan([], []), clauses: [{ text, role: "unclear" }], questions: [{ action: null, text: "Which activities should I record?" }] });
+  const response = await post({ mode: "review", businessId: "shop", text });
+  expect(response.status).toBe(200);
+  expect(groqStructured.mock.calls[0][0]).toContain(text);
+  expect(db.all("transactions")).toHaveLength(0);
 });
 
 it("non-record messages get guidance instead of a review", async () => {
