@@ -95,6 +95,7 @@ export async function interpretMessage(input: InterpretInput, deadlineMs = 14_00
     schema: planJsonSchema as unknown as Record<string, unknown>,
     deadlineMs,
     maxAttempts: 2,
+    maxTokens: input.text.length > 300 ? 5000 : 3000,
   });
   if (!result.ok) return { ok: false, reason: result.reason, message: FAILURE_MESSAGES[result.reason] };
 
@@ -108,7 +109,7 @@ export async function interpretMessage(input: InterpretInput, deadlineMs = 14_00
 
   const parsed = planSchema.safeParse(result.json);
   if (!parsed.success) {
-    logger.warn("interpretation failed validation", { issues: parsed.error.issues.length });
+    logger.warn("interpretation failed validation", { issues: parsed.error.issues.map((issue) => ({ path: issue.path.join("."), code: issue.code })) });
     return { ok: false, reason: "invalid_output", message: FAILURE_MESSAGES.invalid_output };
   }
   const plan = parsed.data;

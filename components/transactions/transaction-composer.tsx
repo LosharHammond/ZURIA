@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useTransactionEntry } from "@/hooks/use-transaction-entry";
 import { formatMoney, cn } from "@/lib/utils";
 import type { EntryReview, ReviewedAction, ReviewQuestion } from "@/lib/transactions/entry-plan";
+import { MAX_ENTRY_TEXT } from "@/lib/transactions/entry-plan";
 import { KIND_LABEL, Money, QuantityChip } from "./entry-parts";
 
 const EXAMPLES = [
@@ -79,13 +80,16 @@ export function TransactionComposer({ initialText, onInitialUsed, headingLevel =
           onChange={(e) => setText(e.target.value)}
           placeholder="e.g. Received 234 bags of gari, sold 34 soap for 170 cedis"
           rows={3}
-          maxLength={500}
+          aria-invalid={text.length > MAX_ENTRY_TEXT}
           readOnly={lockedText}
           className={cn("text-base", lockedText && "bg-muted/60 text-muted-foreground")}
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && phase === "writing") { e.preventDefault(); entry.runReview(); }
           }}
         />
+        <p className={cn("mt-1 text-right text-xs text-muted-foreground", text.length > MAX_ENTRY_TEXT && "text-destructive")}>
+          {text.length.toLocaleString()} / {MAX_ENTRY_TEXT.toLocaleString()} characters{text.length > MAX_ENTRY_TEXT ? " — shorten this entry before reviewing; your text is kept." : ""}
+        </p>
         {!text && !review && (
           <div className="mt-2 flex flex-wrap gap-2" aria-label="Examples">
             {EXAMPLES.map((ex) => (
@@ -99,7 +103,7 @@ export function TransactionComposer({ initialText, onInitialUsed, headingLevel =
       </div>
 
       {phase === "writing" || (busy === "review" && !review) ? (
-        <Button className="mt-4 h-12 w-full text-base" onClick={entry.runReview} disabled={!text.trim() || !!busy}>
+        <Button className="mt-4 h-12 w-full text-base" onClick={entry.runReview} disabled={!text.trim() || text.length > MAX_ENTRY_TEXT || !!busy}>
           {busy === "review" ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Reading your entry…</> : "Review entry"}
         </Button>
       ) : null}

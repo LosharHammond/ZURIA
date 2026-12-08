@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/providers/auth-provider";
 import { useAppStore } from "@/stores/app-store";
-import { draftText, type EntryPlan, type EntryReview } from "@/lib/transactions/entry-plan";
+import { draftText, MAX_ENTRY_TEXT, MAX_ENTRY_DRAFT, type EntryPlan, type EntryReview } from "@/lib/transactions/entry-plan";
 import type { EntrySaveResult, EntryUndoResult } from "@/lib/transactions/save-entry";
 import { getQueuedTransactions, removeQueuedTransaction } from "@/lib/offline/db";
 import type { Transaction } from "@/types/domain";
@@ -86,12 +86,20 @@ export function useTransactionEntry() {
   /** Review the message (and any answers given so far). */
   async function runReview() {
     if (busyRef.current || !text.trim()) return;
+    if (text.length > MAX_ENTRY_TEXT) {
+      setError(`Please shorten this entry to ${MAX_ENTRY_TEXT} characters. Your text is kept and nothing was saved.`);
+      return;
+    }
     const newAnswers = review ? review.questions.map((_, i) => answers[i]?.trim() ?? "").filter(Boolean) : [];
     if (review && review.questions.length && !newAnswers.length) {
       setError("Type an answer to at least one question, then update the review.");
       return;
     }
     const lines = [...answerLines, ...newAnswers];
+    if (currentDraft(lines).length > MAX_ENTRY_DRAFT) {
+      setError("This entry and its answers are too long. Edit it into smaller entries. Your text is kept and nothing was saved.");
+      return;
+    }
     busyRef.current = true; setBusy("review"); setError(null); setInfo(null); setSaved(null);
     try {
       const data = await call<{ plan: EntryPlan; review: EntryReview | null; notes?: string[]; message?: string }>({

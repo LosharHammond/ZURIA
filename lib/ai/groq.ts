@@ -229,6 +229,14 @@ export async function groqStructured(prompt: string, options: GroqStructuredOpti
         { signal: AbortSignal.timeout(Math.min(timeoutMs, remaining)) },
       );
       const text = completion.choices[0]?.message?.content?.trim() ?? "";
+      if (completion.choices[0]?.finish_reason === "length") {
+        logger.warn("Groq structured output exceeded completion budget", {
+          attempt: attempt + 1, outputTokens: completion.usage?.completion_tokens,
+        });
+        last = "invalid_output";
+        // Never accept a syntactically valid but incomplete plan.
+        continue;
+      }
       try {
         return {
           ok: true, json: JSON.parse(text), model: modelString,

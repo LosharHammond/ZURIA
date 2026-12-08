@@ -32,6 +32,9 @@ export type Command = (typeof COMMANDS)[number];
 
 const positive = z.number().finite().positive().max(1_000_000_000);
 const name = z.string().trim().min(1).max(120);
+export const MAX_ENTRY_TEXT = 2000;
+export const MAX_ENTRY_DRAFT = 4000;
+export const MAX_ENTRY_ACTIONS = 20;
 
 export const planActionSchema = z.object({
   type: z.enum(TRANSACTION_TYPES),
@@ -54,14 +57,14 @@ export const planSchema = z.object({
   command: z.enum(COMMANDS).nullable(),
   reply: z.string().trim().max(700).nullable(),
   clauses: z.array(z.object({
-    text: z.string().min(1).max(500),
+    text: z.string().min(1).max(MAX_ENTRY_TEXT),
     role: z.enum(["action", "detail", "not_business", "unclear"]),
   }).strict()).max(40),
-  actions: z.array(planActionSchema).max(10),
+  actions: z.array(planActionSchema).max(MAX_ENTRY_ACTIONS),
   questions: z.array(z.object({
-    action: z.number().int().min(0).max(9).nullable(),
+    action: z.number().int().min(0).max(MAX_ENTRY_ACTIONS - 1).nullable(),
     text: z.string().trim().min(1).max(240),
-  }).strict()).max(10),
+  }).strict()).max(MAX_ENTRY_ACTIONS),
 }).strict();
 
 export type PlanAction = z.infer<typeof planActionSchema>;
@@ -493,7 +496,7 @@ export function reviewPlan(text: string, plan: EntryPlan): EntryReview {
   return {
     text,
     actions,
-    questions: questions.slice(0, 10),
+    questions: questions.slice(0, MAX_ENTRY_ACTIONS),
     ignored: located.filter((c) => c.role === "not_business").map((c) => c.text.trim()),
     ready: questions.length === 0 && actions.length > 0,
   };

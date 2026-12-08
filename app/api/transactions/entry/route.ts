@@ -18,7 +18,7 @@ import { collections } from "@/lib/firebase/collections";
 import { rateLimit } from "@/lib/rate-limit";
 import { LedgerError } from "@/lib/ledger/core";
 import { previewEntry } from "@/lib/ledger/firestore";
-import { planSchema, toLedgerActions } from "@/lib/transactions/entry-plan";
+import { planSchema, toLedgerActions, MAX_ENTRY_TEXT, MAX_ENTRY_DRAFT, MAX_ENTRY_ACTIONS } from "@/lib/transactions/entry-plan";
 import { interpretMessage } from "@/lib/transactions/interpret-entry";
 import { saveReviewedEntry, undoEntries } from "@/lib/transactions/save-entry";
 import { createLogger } from "@/lib/observability/logger";
@@ -27,9 +27,9 @@ import type { Business } from "@/types/domain";
 const logger = createLogger("api:transactions-entry");
 
 const businessId = z.string().min(1).max(120).regex(/^[^/]+$/);
-const draft = z.string().trim().min(1).max(2000).refine((t) => t.split("\n").every((line) => line.length <= 500), "Each line must be 500 characters or fewer");
+const draft = z.string().trim().min(1).max(MAX_ENTRY_DRAFT).refine((t) => t.split("\n").every((line) => line.length <= MAX_ENTRY_TEXT), `Each line must be ${MAX_ENTRY_TEXT} characters or fewer`);
 const requestSchema = z.discriminatedUnion("mode", [
-  z.object({ mode: z.literal("review"), businessId, text: draft, questions: z.array(z.string().max(240)).max(10).optional() }),
+  z.object({ mode: z.literal("review"), businessId, text: draft, questions: z.array(z.string().max(240)).max(MAX_ENTRY_ACTIONS).optional() }),
   z.object({ mode: z.literal("save"), businessId, text: draft, requestId: z.string().uuid(), plan: planSchema }),
   z.object({ mode: z.literal("undo"), businessId, requestId: z.string().uuid(), transactionIds: z.array(z.string().min(1).max(200)).min(1).max(20) }),
 ]);
