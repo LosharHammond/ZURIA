@@ -138,7 +138,8 @@ export function TransactionComposer({ initialText, onInitialUsed, headingLevel =
                 <span>{KIND_LABEL[t.type]} · {t.productName ?? t.customerName ?? t.rawText}</span>
                 <span className="flex items-center gap-2">
                   {t.quantity !== null && <QuantityChip quantity={t.quantity} unit={t.unit ?? undefined} />}
-                  {t.type === "stock_purchase" && t.amount === 0 ? <span className="text-muted-foreground">no money</span> : <Money amount={t.amount} type={t.type} />}
+                  {t.type === "stock_adjustment" ? <span className="text-muted-foreground">{t.adjustmentReason}</span>
+                    : t.type === "stock_purchase" && t.amount === 0 ? <span className="text-muted-foreground">cost not given</span> : <Money amount={t.amount} type={t.type} />}
                 </span>
               </li>
             ))}
@@ -194,7 +195,6 @@ function ActionRow({ action: a, index, questions, answers, setAnswer, disabled }
   action: ReviewedAction; index: number; questions: Array<{ q: ReviewQuestion; i: number }>;
   answers: Record<number, string>; setAnswer: (i: number, v: string) => void; disabled: boolean;
 }) {
-  const needsMoney = questions.some(({ q }) => q.field === "amount" || q.field === "currency");
   return (
     <li className="p-3">
       <div className="flex items-baseline justify-between gap-3">
@@ -202,8 +202,9 @@ function ActionRow({ action: a, index, questions, answers, setAnswer, disabled }
           <span className="sr-only">Entry {index + 1}: </span>{KIND_LABEL[a.type]}
         </span>
         <span className="shrink-0 text-right">
-          {a.amount !== null ? <Money amount={a.amount} type={a.type} className="text-lg" />
-            : a.type === "stock_purchase" && !needsMoney ? <span className="text-xs text-muted-foreground">no money</span>
+          {a.type === "stock_adjustment" ? <span className="text-xs font-semibold text-muted-foreground">{a.adjustmentReason === "counted" ? "new count" : a.adjustmentReason ?? "reason?"}</span>
+            : a.amount !== null ? <Money amount={a.amount} type={a.type} className="text-lg" />
+            : a.type === "stock_purchase" && a.costSkipped ? <span className="text-xs text-muted-foreground">cost not given</span>
             : <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">amount?</span>}
         </span>
       </div>
@@ -235,7 +236,13 @@ function QuestionField({ question, index, value, onChange, disabled }: {
         <input id={id} value={value} disabled={disabled} onChange={(e) => onChange(index, e.target.value)}
           maxLength={200} autoComplete="off"
           className="mt-1.5 h-11 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
-          placeholder={question.field === "unit" ? "e.g. bags" : question.field === "amount" || question.field === "currency" ? "e.g. 170 cedis" : "Your answer"} />
+          placeholder={question.field === "unit" ? "e.g. bags" : question.field === "amount" || question.field === "currency" || question.field === "cost" ? "e.g. 170 cedis" : "Your answer"} />
+      )}
+      {question.field === "cost" && (
+        <button type="button" disabled={disabled} onClick={() => onChange(index, "I don't know the cost, skip it")}
+          className="mt-2 inline-flex h-11 items-center rounded-lg border px-3 text-sm font-medium text-muted-foreground hover:text-foreground">
+          I don&apos;t know — skip
+        </button>
       )}
       {stock && <p className="mt-1 text-xs text-muted-foreground">Edit the message to fix the quantity, or record the stock you received first.</p>}
     </div>

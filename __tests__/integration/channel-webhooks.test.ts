@@ -23,7 +23,7 @@ const PHONE = "+233241234567";
 const proposal = (text: string) => ({
   kind: "record", query: null, command: null, reply: null,
   clauses: [{ text, role: "action" }],
-  actions: [{ type: "sale", clauses: [0], quantity: 34, unit: "pieces", productName: "soap", unitPrice: null, amount: null, currency: null, customerName: null, paymentMethod: "unknown" }],
+  actions: [{ type: "sale", clauses: [0], quantity: 34, unit: "pieces", productName: "soap", unitPrice: null, amount: null, currency: null, customerName: null, paymentMethod: "unknown", adjustment: null, costSkipped: false }],
   questions: [],
 });
 

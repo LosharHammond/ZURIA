@@ -17,14 +17,12 @@ import { LedgerError } from "@/lib/ledger/core";
 import type { CommitResult, ReverseResult } from "@/lib/ledger/firestore";
 import { interpretMessage, failureMessage, type InterpretInput, type InterpretResult } from "@/lib/transactions/interpret-entry";
 import { draftText, reviewPlan, toLedgerActions, type Command, type EntryReview, type QueryKind } from "@/lib/transactions/entry-plan";
-import { fmtHelp, fmtSubscriptionRequired } from "@/lib/whatsapp/formatter";
+import { fmtHelp } from "@/lib/whatsapp/formatter";
+import { retrievalLimitMessage, type RetrievalResult } from "@/lib/billing/retrievals";
 import { MONEY_IN_TYPES, MONEY_OUT_TYPES } from "@/types/domain";
 import type { AppUser, Business, SubscriptionPlan, Transaction } from "@/types/domain";
 import { describeEntry, fmtQuestions, fmtReview, fmtSaved, safe } from "./format";
 import { withHistory, type Channel, type ConversationState, type StateStore } from "./store";
-
-export const FREE_DAILY_LIMIT = 15;
-export const GROWTH_MONTHLY_LIMIT = 500;
 
 export interface TurnInput {
   channel: Channel;
@@ -46,7 +44,8 @@ export interface TurnDeps {
   subscribe: (input: TurnInput) => Promise<string>;
   paymentClaim: (text: string, input: TurnInput) => Promise<string | null>;
   todayTransactions: (businessId: string) => Promise<Transaction[]>;
-  usage: { count: (user: AppUser, plan: SubscriptionPlan) => Promise<number>; increment: (userId: string, plan: SubscriptionPlan) => Promise<void> };
+  /** Counts a report retrieval against the plan; entries are never limited. */
+  retrieve: (user: AppUser, plan: SubscriptionPlan) => Promise<RetrievalResult>;
   lock: (input: TurnInput) => Promise<void>;
 }
 
@@ -79,6 +78,11 @@ const EXACT: Record<string, { command?: Command; query?: QueryKind }> = {
   "monthly report": { query: "monthly_report" }, month: { query: "monthly_report" }, "/month": { query: "monthly_report" },
   dashboard: { query: "full_dashboard" }, "full dashboard": { query: "full_dashboard" },
   referral: { query: "referral" }, "/referral": { query: "referral" },
+  profit: { query: "profit" }, "/profit": { query: "profit" }, "profit and loss": { query: "profit" },
+  "balance sheet": { query: "balance_sheet" }, "/balancesheet": { query: "balance_sheet" },
+  cash: { query: "accounts" }, accounts: { query: "accounts" }, "/cash": { query: "accounts" },
+  suppliers: { query: "suppliers" }, "/suppliers": { query: "suppliers" }, "who i owe": { query: "suppliers" },
+  "stock value": { query: "stock" },
 };
 
 export function exactCommand(text: string): { command?: Command; query?: QueryKind } | null {
@@ -158,14 +162,6 @@ export async function handleTurn(input: TurnInput, deps: TurnDeps): Promise<Turn
     return finish(state.draft ? reply + PENDING_REMINDER : reply, "chat");
   }
 
-  // ── A record: gate new entries by plan limits ─────────────────────────────
-  if (!state.draft) {
-    const limit = input.plan === "free" ? FREE_DAILY_LIMIT : input.plan === "growth" ? GROWTH_MONTHLY_LIMIT : null;
-    if (limit !== null && (await deps.usage.count(input.user, input.plan)) >= limit) {
-      return finish(fmtSubscriptionRequired(limit, input.business.name, undefined, input.plan === "free" ? "daily" : "monthly"), "limit");
-    }
-  }
-
   const now = new Date().toISOString();
   const draft = {
     id: state.draft?.id ?? randomUUID(),
@@ -225,7 +221,6 @@ async function saveDraft(input: TurnInput, deps: TurnDeps, state: ConversationSt
     // Unknown failure: keep the draft; a repeated YES reuses the same request ID.
     return finish("⚠️ I couldn't confirm the save. Reply *YES* again to retry safely — it will not be saved twice.", "error");
   }
-  if (!result.replayed) await deps.usage.increment(input.user.id, input.plan).catch(() => {});
   const today = await deps.todayTransactions(input.business.id).catch(() => [] as Transaction[]);
   const sum = (types: Transaction["type"][]) => today.filter((t) => types.includes(t.type)).reduce((s, t) => s + t.amount, 0);
   const reply = fmtSaved({
@@ -258,7 +253,11 @@ async function runCommandOrQuery(
   input: TurnInput, deps: TurnDeps, state: ConversationState, finish: Finish,
 ): Promise<TurnResult> {
   const reminder = state.draft ? PENDING_REMINDER : "";
-  if (cmd.query) return finish((await deps.query(cmd.query, input)) + reminder, "query");
+  if (cmd.query) {
+    const allowed = await deps.retrieve(input.user, input.plan);
+    if (!allowed.allowed) return finish(`🔒 ${retrievalLimitMessage(allowed)} Send *subscribe* to see plans.${reminder}`, "limit");
+    return finish((await deps.query(cmd.query, input)) + reminder, "query");
+  }
   switch (cmd.command) {
     case "help":
       return finish(fmtHelp(input.user.ownerName ?? "there", input.business.category, input.business.name, input.plan) + reminder, "command");

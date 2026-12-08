@@ -13,6 +13,8 @@ export const collections = {
   paymentClaims: "payment_claims",
   payments: "payments",
   telegramLinks: "telegram_links",
+  // What the business owes suppliers (goods/services bought on credit).
+  suppliers: "suppliers",
   // Chat drafts, last saved entry and short history per Telegram/WhatsApp chat.
   conversationStates: "conversation_states",
   // Idempotency receipts for reviewed entries and reversals (lib/ledger/firestore.ts).

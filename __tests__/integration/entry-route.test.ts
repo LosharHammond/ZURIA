@@ -28,7 +28,7 @@ const plan = (clauses: string[], actions: unknown[], kind = "record") => ({
 });
 const sale = (over: Record<string, unknown>) => ({
   type: "sale", clauses: [0], quantity: null, unit: null, productName: null, unitPrice: null, amount: null,
-  currency: null, customerName: null, paymentMethod: "unknown", ...over,
+  currency: null, customerName: null, paymentMethod: "unknown", adjustment: null, costSkipped: false, ...over,
 });
 const modelReturns = (json: unknown) => groqStructured.mockResolvedValue({ ok: true, json, model: "openai/gpt-oss-120b", inputTokens: 1, outputTokens: 1, latencyMs: 1 });
 

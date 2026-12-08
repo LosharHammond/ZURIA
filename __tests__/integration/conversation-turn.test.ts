@@ -27,7 +27,7 @@ const business: Business = {
 };
 
 const act = (a: Partial<PlanAction> & Pick<PlanAction, "type" | "clauses">): PlanAction => ({
-  quantity: null, unit: null, productName: null, unitPrice: null, amount: null, currency: null, customerName: null, paymentMethod: "unknown", ...a,
+  quantity: null, unit: null, productName: null, unitPrice: null, amount: null, currency: null, customerName: null, paymentMethod: "unknown", adjustment: null, costSkipped: false, ...a,
 });
 const record = (clauses: Array<string | EntryPlan["clauses"][number]>, actions: PlanAction[], questions: EntryPlan["questions"] = []) =>
   planSchema.parse({ kind: "record", query: null, command: null, reply: null, clauses: clauses.map((c) => (typeof c === "string" ? { text: c, role: "action" } : c)), actions, questions });
@@ -53,7 +53,7 @@ const deps: TurnDeps = {
   subscribe: async () => "PLANS",
   paymentClaim: async () => null,
   todayTransactions: getTodayTransactions,
-  usage: { count: async () => 0, increment: async () => {} },
+  retrieve: async () => ({ allowed: true, limit: null, period: null, used: 1 }),
   lock: async () => {},
 };
 
@@ -66,13 +66,13 @@ const firstPlan = record(["I received 234 gari today", "add 45 oil to the invent
   act({ type: "stock_purchase", clauses: [1], quantity: 45, productName: "oil" }),
   act({ type: "sale", clauses: [2], quantity: 34, unit: "pieces", productName: "soap" }),
 ]);
-const ANSWER = "gari is bags, oil is litres and the soap total was 170 cedis";
+const ANSWER = "gari is bags, oil is litres, skip the costs and the soap total was 170 cedis";
 const answeredPlan = record(
-  ["I received 234 gari today", "add 45 oil to the inventory", "sold 34 soap", { text: "gari is bags", role: "detail" }, { text: "oil is litres", role: "detail" }, { text: "the soap total was 170 cedis", role: "detail" }],
+  ["I received 234 gari today", "add 45 oil to the inventory", "sold 34 soap", { text: "gari is bags", role: "detail" }, { text: "oil is litres", role: "detail" }, { text: "skip the costs", role: "detail" }, { text: "the soap total was 170 cedis", role: "detail" }],
   [
-    act({ type: "stock_purchase", clauses: [0, 3], quantity: 234, unit: "bags", productName: "gari" }),
-    act({ type: "stock_purchase", clauses: [1, 4], quantity: 45, unit: "litres", productName: "oil" }),
-    act({ type: "sale", clauses: [2, 5], quantity: 34, unit: "pieces", productName: "soap", amount: 170, currency: "cedis" }),
+    act({ type: "stock_purchase", clauses: [0, 3, 5], quantity: 234, unit: "bags", productName: "gari", costSkipped: true }),
+    act({ type: "stock_purchase", clauses: [1, 4, 5], quantity: 45, unit: "litres", productName: "oil", costSkipped: true }),
+    act({ type: "sale", clauses: [2, 6], quantity: 34, unit: "pieces", productName: "soap", amount: 170, currency: "cedis" }),
   ],
 );
 
@@ -108,7 +108,7 @@ it("merges answers into the same draft, reviews, then saves exactly once", async
   expect(interpret).toHaveBeenLastCalledWith(expect.objectContaining({ text: `${MESSAGE}\n${ANSWER}` }));
   expect(review.outcome).toBe("review");
   expect(review.reply).toMatch(/Check these 3 entries/);
-  expect(review.reply).toMatch(/qty 234 bags · no money recorded/);
+  expect(review.reply).toMatch(/qty 234 bags · cost not given/);
   expect(review.reply).toMatch(/GH₵170/);
   expect(db.all("transactions")).toHaveLength(0);
 
@@ -136,9 +136,9 @@ it("keeps the draft through a Groq outage and continues afterwards", async () =>
 });
 
 it("rejects the whole entry when stock is short, without partial saves", async () => {
-  const text = "received 10 bags rice and sold 500 soap for 50 cedis";
-  script[text] = record(["received 10 bags rice", "sold 500 soap for 50 cedis"], [
-    act({ type: "stock_purchase", clauses: [0], quantity: 10, unit: "bags", productName: "rice" }),
+  const text = "received 10 bags rice for 300 cedis and sold 500 soap for 50 cedis";
+  script[text] = record(["received 10 bags rice for 300 cedis", "sold 500 soap for 50 cedis"], [
+    act({ type: "stock_purchase", clauses: [0], quantity: 10, unit: "bags", productName: "rice", amount: 300 }),
     act({ type: "sale", clauses: [1], quantity: 500, unit: "pieces", productName: "soap", amount: 50 }),
   ]);
   const r = await say(text);
@@ -197,10 +197,11 @@ it("a different account on the same chat never sees the previous draft", async (
   expect(r.reply).toMatch(/nothing waiting/);
 });
 
-it("free plan daily limit blocks new entries but not reports", async () => {
-  const limited: TurnDeps = { ...deps, usage: { count: async () => 15, increment: async () => {} } };
+it("entries are never limited; reports are limited by plan", async () => {
+  const limited: TurnDeps = { ...deps, retrieve: async () => ({ allowed: false, limit: 15, period: "daily", used: 15 }) };
   const r = await handleTurn({ channel: "whatsapp", key: "w", user, business, plan: "free", text: MESSAGE }, limited);
-  expect(r.outcome).toBe("limit");
-  const q = await handleTurn({ channel: "whatsapp", key: "w", user, business, plan: "free", text: "debts" }, limited);
-  expect(q.reply).toMatch(/REPORT:debts/);
+  expect(r.outcome).toBe("asked");
+  const q = await handleTurn({ channel: "whatsapp", key: "w2", user, business, plan: "free", text: "debts" }, limited);
+  expect(q.outcome).toBe("limit");
+  expect(q.reply).toMatch(/Recording entries is still unlimited/);
 });

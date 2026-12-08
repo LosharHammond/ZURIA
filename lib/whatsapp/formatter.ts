@@ -244,13 +244,15 @@ export function fmtHelp(
           '🧾 Credit: "Ama owes me 200 cedis"',
           '💸 Costs: "Paid ECG 50 cedis" or "Paid Adjoa 400 cedis wages"',
           '🤝 Loans: "Borrowed 500 cedis from the bank" or "I lent Kojo 200 cedis"',
+          '🚚 Suppliers: "Took 10 bags rice on credit from Kofi for 3000 cedis" then "Paid Kofi 1000 cedis"',
+          '🗑️ Stock changes: "2 crates eggs broke" or "I counted 18 bags rice"',
         ];
 
   const canMonthly = plan === "growth" || plan === "pro" || plan === "enterprise";
   const canFull    = plan === "pro" || plan === "enterprise";
 
   const planBadge =
-    plan === "free"       ? "🆓 Starter Ledger — Free (15 entries/day)"
+    plan === "free"       ? "🆓 Starter Ledger — Free (unlimited entries, 15 reports/day)"
     : plan === "growth"   ? "🟢 ZURIA Growth — GHS 25/month"
     : plan === "pro"      ? "🔵 ZURIA Pro — GHS 70/month"
     : "🟣 ZURIA Enterprise — GHS 200/month";
@@ -276,12 +278,16 @@ export function fmtHelp(
     "",
     "*Check how your business is doing:*",
     ...reportLines,
-    '💰 "who owes me" — See all debts',
+    '💹 "profit" — Profit and loss this month',
+    '🧾 "balance sheet" — What the business owns and owes',
+    '💵 "cash" — Cash, mobile money and bank balances',
+    '💰 "who owes me" — Customers who owe you',
+    '🚚 "suppliers" — Suppliers you owe',
     '🤝 "loans" — See all loans',
-    '📦 "stock" — See your goods',
+    '📦 "stock" — Stock levels and value',
     '🔒 "lock" — Lock your account',
     "",
-    plan === "free" ? "*Want unlimited messages + more features?*" : "*Subscription commands:*",
+    plan === "free" ? "*Want more reports?*" : "*Subscription commands:*",
     plan === "free" ? 'Reply *"subscribe"* to see plans (from GHS 25/month)' : 'Reply *"subscribe"* to renew or upgrade your plan',
     "",
     "*Need human help?*",

@@ -18,6 +18,7 @@ const VERB: Record<TransactionType, string> = {
   borrow_in: "You borrowed", borrow_out: "You lent", loan_repay_out: "You repaid a loan",
   loan_collect_in: "Loan money back", investment: "Money put in", withdrawal: "Money taken out",
   refund_out: "Refund given", refund_in: "Refund received", transfer: "Money moved",
+  credit_purchase: "Bought on credit", supplier_payment: "Paid supplier", stock_adjustment: "Stock change",
 };
 
 export function quantityText(quantity: number | null, unit: string | null): string | null {
@@ -32,12 +33,16 @@ export function actionLine(a: ReviewedAction, index: number): string {
   const parts = [`${index + 1}. *${VERB[a.type]}* — ${what}`];
   const q = quantityText(a.quantity, a.unit);
   if (q) parts.push(`qty ${q}`);
-  if (a.amount !== null) {
+  if (a.type === "stock_adjustment") {
+    parts.push(a.adjustmentReason === "counted" ? "new count" : a.adjustmentReason ?? "reason needed");
+  } else if (a.amount !== null) {
     parts.push(a.unitPrice !== null && a.quantity !== null
       ? `${formatMoney(a.amount)} (${a.quantity} × ${formatMoney(a.unitPrice)})`
       : formatMoney(a.amount));
+  } else if (a.type === "stock_purchase" && a.costSkipped) {
+    parts.push("cost not given");
   } else if (a.type === "stock_purchase") {
-    parts.push("no money recorded");
+    parts.push("cost needed");
   } else {
     parts.push("amount needed");
   }
@@ -83,12 +88,14 @@ export function fmtSaved(params: {
   for (const t of transactions) {
     const what = safe(t.productName ?? t.customerName ?? t.rawText);
     const q = quantityText(t.quantity, t.unit ?? null);
-    const money = t.type === "stock_purchase" && t.amount === 0 ? "stock only" : formatMoney(t.amount);
+    const money = t.type === "stock_adjustment" ? (t.adjustmentReason ?? "adjusted")
+      : t.type === "stock_purchase" && t.amount === 0 ? "cost not given" : formatMoney(t.amount);
     lines.push(`• ${VERB[t.type]} — ${what}${q ? ` · ${q}` : ""} · ${money}`);
   }
   const low = inventory.filter((i) => i.quantity !== null && i.quantity <= i.lowStockThreshold);
   if (low.length) lines.push("", `⚠️ Low stock: ${low.map((i) => `${safe(i.productName ?? "item")} (${i.quantity} left)`).join(", ")}`);
   if (untrackedProducts.length) lines.push("", `_Stock isn't tracked for ${untrackedProducts.map(safe).join(", ")}. Record stock received to track it._`);
+  if (transactions.some((t) => t.cogsIncomplete)) lines.push("", "_Some goods sold had no recorded cost, so profit for them is incomplete._");
   lines.push("", `Today so far: in ${formatMoney(todayIn)} · out ${formatMoney(todayOut)}`, "_Made a mistake? Send *undo*._");
   return lines.join("\n");
 }

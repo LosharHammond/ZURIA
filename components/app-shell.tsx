@@ -4,14 +4,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bell, Boxes, Crown, Gift, HandCoins, History, Home, PenLine, UserCircle, WifiOff } from "lucide-react";
+import { Bell, BookOpenCheck, Boxes, Crown, Gift, HandCoins, History, Home, PenLine, UserCircle, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/stores/app-store";
 
 const NAV_ITEMS = [
   { href: "/dashboard",     label: "Today",          icon: Home },
   { href: "/transactions",  label: "Record",         icon: PenLine },
-  { href: "/debts",         label: "Debts & loans",  icon: HandCoins },
+  { href: "/books",         label: "Books",          icon: BookOpenCheck },
+  { href: "/debts",         label: "Debts & suppliers", icon: HandCoins },
   { href: "/inventory",     label: "Stock",          icon: Boxes },
   { href: "/timeline",      label: "Business story", icon: History },
   { href: "/notifications", label: "Reminders",      icon: Bell },
@@ -23,9 +24,9 @@ const NAV_ITEMS = [
 const BOTTOM_NAV_ITEMS = [
   { href: "/dashboard",    label: "Today",   icon: Home },
   { href: "/transactions", label: "Record",  icon: PenLine },
-  { href: "/debts",        label: "Debts",   icon: HandCoins },
+  { href: "/books",        label: "Books",   icon: BookOpenCheck },
   { href: "/inventory",    label: "Stock",   icon: Boxes },
-  { href: "/profile",      label: "More",    icon: UserCircle },
+  { href: "/debts",        label: "Debts",   icon: HandCoins },
 ];
 
 /** True while a text field has focus, so the bottom bar never covers it on a phone keyboard. */
@@ -95,6 +96,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {offline && <span className="flex items-center gap-1 rounded-md bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900"><WifiOff className="h-3.5 w-3.5" aria-hidden /> Offline</span>}
           <Link href="/notifications" aria-label="Reminders" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted">
             <Bell className="h-5 w-5" aria-hidden />
+          </Link>
+          <Link href="/profile" aria-label="Profile and settings" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted">
+            <UserCircle className="h-5 w-5" aria-hidden />
           </Link>
         </header>
         <main id="main" className="flex-1 px-4 py-5 md:px-8 md:py-8">

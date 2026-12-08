@@ -1,5 +1,6 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase/admin";
+import { toIso } from "@/lib/to-iso";
 import { collections } from "@/lib/firebase/collections";
 import type { AppUser, Business, Debt, InventoryItem, Loan, SubscriptionPlan, Transaction } from "@/types/domain";
 import { isActive } from "@/lib/ledger/core";
@@ -11,8 +12,7 @@ function toTransaction(d: { id: string; data: () => Record<string, unknown> }): 
   return {
     ...(data as unknown as Transaction),
     id: (data.id as string | undefined) ?? d.id,
-    createdAt: created instanceof Date ? created.toISOString()
-      : typeof created === "object" && created?.toDate ? created.toDate().toISOString() : String(created ?? ""),
+    createdAt: toIso(created),
   };
 }
 

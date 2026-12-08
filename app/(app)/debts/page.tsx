@@ -2,55 +2,51 @@
 
 import { DebtList } from "@/components/debts/debt-list";
 import { LoanList } from "@/components/debts/loan-list";
+import { SupplierList } from "@/components/debts/supplier-list";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { useBusinessData } from "@/hooks/use-business-data";
 import { formatMoney } from "@/lib/utils";
 
 export default function DebtsPage() {
-  const { debts, loans, debtOwed, loansGiven, loansTaken, loading } = useBusinessData();
-
+  const { debts, loans, suppliers, debtOwed, loansGiven, loansTaken, loading } = useBusinessData();
   if (loading) return <PageSkeleton rows={5} />;
-
-  const openDebts = debts.filter((d) => d.status === "open");
-  const openLoans = loans.filter((l) => l.status === "open");
+  const supplierOwed = suppliers.reduce((s, x) => s + x.outstandingAmount, 0);
 
   return (
     <div className="space-y-8">
-      <div>
-        <p className="text-sm text-amber-800">Keep track of who owes you</p>
-        <h1 className="mt-1 text-3xl font-black">Money Owed &amp; Loans</h1>
-      </div>
+      <header>
+        <h1 className="font-display text-3xl font-bold">Debts, suppliers and loans</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Who owes you, who you owe, and money lent or borrowed.</p>
+      </header>
 
-      <div className="grid grid-cols-3 gap-3">
-        <SummaryTile label="They Owe You" value={formatMoney(debtOwed)} color="text-yellow-800" />
-        <SummaryTile label="You Gave Out" value={formatMoney(loansGiven)} color="text-sky-700" />
-        <SummaryTile label="You Still Owe" value={formatMoney(loansTaken)} color="text-amber-800" />
-      </div>
+      <dl className="grid grid-cols-2 gap-4 rounded-xl border bg-card p-4 sm:grid-cols-4">
+        <Figure label="Customers owe you" value={debtOwed} />
+        <Figure label="You lent" value={loansGiven} />
+        <Figure label="You owe suppliers" value={supplierOwed} out />
+        <Figure label="You borrowed" value={loansTaken} out />
+      </dl>
 
-      <section>
-        <h2 className="mb-4 text-xl font-black">What Customers Owe You</h2>
-        <p className="mb-4 text-sm text-muted-foreground">
-          {openDebts.length} open &middot; {formatMoney(debtOwed)} outstanding
-        </p>
+      <section aria-labelledby="cust-h">
+        <h2 id="cust-h" className="mb-3 font-display text-xl font-bold">Customers who owe you</h2>
         <DebtList debts={debts} />
       </section>
-
-      <section>
-        <h2 className="mb-4 text-xl font-black">Money You Borrowed or Lent</h2>
-        <p className="mb-4 text-sm text-muted-foreground">
-          {openLoans.length} open &middot; Cash loans you gave or got
-        </p>
+      <section aria-labelledby="sup-h">
+        <h2 id="sup-h" className="mb-3 font-display text-xl font-bold">Suppliers you owe</h2>
+        <SupplierList suppliers={suppliers} />
+      </section>
+      <section aria-labelledby="loan-h">
+        <h2 id="loan-h" className="mb-3 font-display text-xl font-bold">Loans</h2>
         <LoanList loans={loans} />
       </section>
     </div>
   );
 }
 
-function SummaryTile({ label, value, color }: { label: string; value: string; color: string }) {
+function Figure({ label, value, out }: { label: string; value: number; out?: boolean }) {
   return (
-    <div className="rounded-2xl bg-muted p-4 text-center">
-      <p className={`text-lg font-black ${color}`}>{value}</p>
-      <p className="mt-1 text-xs text-muted-foreground leading-tight">{label}</p>
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className={`mt-0.5 break-words font-display text-xl font-bold tabular ${out && value > 0 ? "text-money-out" : ""}`}>{formatMoney(value)}</dd>
     </div>
   );
 }

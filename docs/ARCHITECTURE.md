@@ -78,6 +78,53 @@ never cash totals. A sale of a product with no stock record is saved and
 reported as "stock not tracked"; a sale of a tracked product can never take
 stock below zero.
 
+## 4. Books — accounting from the same entries
+
+`lib/accounting/journal.ts` turns every saved transaction into double-entry
+journal lines (chart of accounts: cash, mobile money, bank, customers owe
+you, loans given, stock at cost; suppliers owed, loans taken, tax owed;
+owner's money in/out; sales, other income, refunds; cost of goods sold,
+stock losses, goods bought, expenses, rent and bills, wages, taxes). The
+journal is derived, never stored, so history recorded before this module
+balances too. `lib/accounting/reports.ts` builds profit and loss, balance
+sheet, money per account (cash flow), trial balance, stock valuation,
+profit per product, tax summary and customer/supplier statements.
+
+Inventory costing (in the ledger core):
+
+- stock received **with a cost** adds to the item's `costedQuantity` /
+  `costedValue` (weighted average cost);
+- stock received **without a cost** (the owner said "skip") adds quantity
+  only;
+- sales, credit sales and losses take costed units first at average cost;
+  any units without a cost mark the entry `cogsIncomplete`, and reports say
+  profit is incomplete instead of inventing a cost;
+- each transaction records the exact cost and stock change it caused, so
+  undo restores the cost base exactly.
+
+Entry kinds added: `credit_purchase` (goods/services bought on credit →
+"You owe suppliers"), `supplier_payment` (cannot exceed what is owed),
+`stock_adjustment` (damaged / expired / used / missing / found / counted;
+never moves money; cannot take stock below zero). A `debt` with goods is a
+credit sale: it reduces stock and counts as a sale now, and as money in
+when repaid. Payment method is kept only when written ("by momo", "bank");
+otherwise cash.
+
+Tax: when the business is VAT-registered (Profile → Tax), sale amounts are
+treated as tax-inclusive and the tax part (`taxAmount`) is stored on each
+sale at save time; tax payments reduce "Tax owed". Ghana's effective rate
+from 1 January 2026 is 20% (VAT 15% + NHIL 2.5% + GETFund 2.5%). Input-tax
+credits are not computed.
+
+Plans limit **retrievals** (reports, statements, exports, chat reports),
+never entries: `lib/billing/retrievals.ts` counts them atomically on the
+user document (free 15/day, Growth 500/month, Pro unlimited). The dashboard's
+own "today" figures are read directly and are not counted.
+
+Receipts, invoices and statements are shared through signed, expiring
+links (`/share/<token>`, HMAC with `AUTH_SESSION_SECRET`, 90 days); a token
+names exactly one receipt or one statement.
+
 ## Channels
 
 | | Website | Telegram | WhatsApp (Twilio sandbox) |
@@ -110,5 +157,7 @@ kept on a phone by older versions are offered for review instead.
 
 - `entry_receipts/{sha256}` — idempotency receipts for entries and undos.
 - `conversation_states/{channel}_{chat}` — chat drafts, last entry, history.
+- `suppliers/{id}` — what the business owes each supplier (read by the owner, written by the server).
+- Business fields `tax`, `phone`, `taxId`; inventory fields `unit`, `costedQuantity`, `costedValue`, `sellingPrice`; user fields `retrieval*`.
 
 Both are server-only; the default deny rule covers them.

@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
 import { formatMoney } from "@/lib/utils";
+import { ShareLinkButton } from "@/components/share-link-button";
 
 function safeDistance(value: string | number | undefined): string {
   try {
@@ -39,6 +40,10 @@ export function DebtList({ debts }: { debts: Debt[] }) {
             </div>
             <Progress value={progress} className="mt-4" />
             <p className="mt-2 text-xs text-muted-foreground">{formatMoney(paid)} paid · started at {formatMoney(debt.originalAmount)}</p>
+            <div className="mt-3">
+              <ShareLinkButton target={{ kind: "statement", name: debt.customerName ?? "", party: "customer" }} label="Statement"
+                message={`Hello, here is your statement. Balance: ${formatMoney(debt.outstandingAmount)}.`} />
+            </div>
           </Card>
         );
       })}

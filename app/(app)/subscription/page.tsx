@@ -104,7 +104,7 @@ function computePlanRecommendation(params: {
     if (currentPlan === "growth" && (transactionCount > 80 || score < 55)) {
       return {
         plan: "pro",
-        reason: "Your volume & activity have outgrown Growth — Pro gives you unlimited entries and AI forecasting.",
+        reason: "Your activity has outgrown Growth — Pro gives you unlimited reports.",
         urgency: "medium",
         cta: "Move to Pro",
       };
@@ -124,7 +124,7 @@ function computePlanRecommendation(params: {
   if (usagePct >= 70) {
     return {
       plan: "growth",
-      reason: "You're running low on AI entries today. Growth gives you 500/month — never hit a wall.",
+      reason: "You're running low on reports today. Growth gives you 500 a month.",
       urgency: "medium",
       cta: "Upgrade to Growth",
     };
@@ -174,7 +174,7 @@ function CurrentPlanCard({ plan, expiresAt, messageCount, resetKey }: {
 
   // Urgency tiers for usage meter
   const meterColor =
-    pctUsed >= 95 ? "bg-rose-500 animate-pulse" :
+    pctUsed >= 95 ? "bg-rose-500" :
     pctUsed >= 80 ? "bg-rose-500" :
     pctUsed >= 60 ? "bg-amber-500" :
     "bg-primary";
@@ -233,7 +233,7 @@ function CurrentPlanCard({ plan, expiresAt, messageCount, resetKey }: {
       {usedOf && limitPeriodLabel && (
         <div className="mt-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground mb-1.5">
-            <span>AI entries used {limitPeriodLabel}</span>
+            <span>Reports used {limitPeriodLabel} (entries are unlimited)</span>
             <span className={`font-bold ${pctUsed >= 80 ? "text-rose-700" : pctUsed >= 60 ? "text-amber-800" : "text-foreground"}`}>
               {usedOf}
             </span>
@@ -245,17 +245,17 @@ function CurrentPlanCard({ plan, expiresAt, messageCount, resetKey }: {
             />
           </div>
           {pctUsed >= 95 && (
-            <p className="mt-1.5 text-xs text-rose-700 font-bold animate-pulse">
-              🚨 CRITICAL — {tier.messageLimit! - messageCount} entries left. Your business goes dark when this hits zero.
+            <p className="mt-1.5 text-xs text-rose-700 font-bold">
+              {tier.messageLimit! - messageCount} reports left {limitPeriodLabel}. You can keep recording entries.
             </p>
           )}
           {pctUsed >= 80 && pctUsed < 95 && (
             <p className="mt-1.5 text-xs text-rose-700 font-medium">
-              ⛔ {100 - pctUsed}% left — upgrade before you hit the wall
+              {100 - pctUsed}% of reports left {limitPeriodLabel}
             </p>
           )}
           {pctUsed >= 60 && pctUsed < 80 && (
-            <p className="mt-1.5 text-xs text-amber-800">⚠️ Running low — consider upgrading soon</p>
+            <p className="mt-1.5 text-xs text-amber-800">Reports running low {limitPeriodLabel}</p>
           )}
           {resetKey && tier.limitPeriod === "daily" && (
             <p className="mt-1 text-xs text-muted-foreground">Resets at midnight · {resetKey}</p>
@@ -268,14 +268,13 @@ function CurrentPlanCard({ plan, expiresAt, messageCount, resetKey }: {
 
       {plan === "free" && (
         <p className="mt-3 text-sm text-muted-foreground leading-5">
-          Free forever · {tier.messageLimit} AI entries/day · Resets at midnight.
-          Every entry you miss is money you can&apos;t track. Upgrade to never be limited.
+          Free forever · unlimited entries · {tier.messageLimit} reports, statements or exports per day.
         </p>
       )}
 
       {plan !== "free" && !usedOf && (
         <p className="mt-3 text-sm text-muted-foreground leading-5">
-          Unlimited AI entries — no daily or monthly cap. 🚀
+          Unlimited entries and reports.
         </p>
       )}
     </GlassCard>
@@ -564,12 +563,12 @@ function TierCard({
         {tier.messageLimit != null ? (
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1 text-[11px] font-medium">
             <Zap className={`h-3 w-3 ${meta.color}`} />
-            {tier.messageLimit} entries/{tier.limitPeriod}
+            {tier.messageLimit} reports/{tier.limitPeriod === "daily" ? "day" : "month"}
           </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1 text-[11px] font-medium">
             <Zap className={`h-3 w-3 ${meta.color}`} />
-            Unlimited AI entries
+            Unlimited entries and reports
           </span>
         )}
         {tier.reports.map((r) => (
@@ -680,9 +679,15 @@ export default function SubscriptionPage() {
 
   const effectivePlan: SubscriptionPlan = user ? getEffectivePlan(user) : "free";
   const referralUnlock = user ? isOnReferralUnlock(user) : false;
-  const messageCount = user?.whatsappMessageCount ?? 0;
+  // Plans limit retrievals (reports, statements, exports); entries are unlimited.
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const monthKey = todayKey.slice(0, 7);
+  const tierForCount = SUBSCRIPTION_TIERS[user ? getEffectivePlan(user) : "free"];
+  const messageCount = tierForCount.limitPeriod === "monthly"
+    ? (user?.retrievalMonthKey === monthKey ? user?.retrievalMonthCount ?? 0 : 0)
+    : (user?.retrievalDayKey === todayKey ? user?.retrievalDayCount ?? 0 : 0);
   const expiresAt = referralUnlock ? user?.referralUnlockExpiresAt : user?.subscriptionExpiresAt;
-  const resetKey = user?.whatsappMessageResetKey;
+  const resetKey = todayKey;
 
   const tier = SUBSCRIPTION_TIERS[effectivePlan];
   const usagePct = tier.messageLimit ? Math.min(100, Math.round((messageCount / tier.messageLimit) * 100)) : 0;
@@ -816,8 +821,8 @@ export default function SubscriptionPage() {
               <div>
                 <h3 className="font-bold">Ready to go further?</h3>
                 <p className="mt-1 text-sm text-muted-foreground leading-6">
-                  Pro unlocks AI cash-flow forecasting, staff accounts, unlimited entries,
-                  advanced analytics, and the full ZURIA intelligence engine.
+                  Pro removes the report limit: unlimited profit and loss, balance sheets,
+                  statements and accountant exports.
                 </p>
               </div>
             </div>
@@ -935,7 +940,8 @@ export default function SubscriptionPage() {
             <tbody>
               <tr><td colSpan={5} className="pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-primary/70">Limits &amp; Recording</td></tr>
               {[
-                ["Daily AI entries", "15/day", "500/mo", "∞", "∞"],
+                ["Entries", "Unlimited", "Unlimited", "Unlimited", "Unlimited"],
+                ["Reports, statements, exports", "15/day", "500/mo", "∞", "∞"],
                 ["Voice / text recording via WhatsApp", "✅", "✅", "✅", "✅"],
                 ["Sales & expense tracking", "✅", "✅", "✅", "✅"],
                 ["Multi-currency support", "✅", "✅", "✅", "✅"],

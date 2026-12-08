@@ -75,6 +75,12 @@ service cloud.firestore {
     }
 
     // ─── Inventory ──────────────────────────────────────────────────────────
+    match /suppliers/{docId} {
+      allow read: if businessOwnedByUser(resource.data.businessId);
+      // Written only by the server ledger (lib/ledger/firestore.ts).
+      allow create, update, delete: if false;
+    }
+
     match /inventory/{docId} {
       allow read: if businessOwnedByUser(resource.data.businessId);
       // Ledger records are written only by the server (lib/ledger/firestore.ts),

@@ -120,6 +120,7 @@ export function useTransactionEntry() {
       store.setInventory(merge(store.inventory, result.inventory));
       store.setDebts(merge(store.debts, result.debts));
       store.setLoans(merge(store.loans, result.loans));
+      store.setSuppliers(merge(store.suppliers, result.suppliers ?? []));
       if (queuedSource.current) {
         await removeQueuedTransaction(queuedSource.current).catch(() => {});
         setQueued((q) => q.filter((t) => t.id !== queuedSource.current));
@@ -183,6 +184,7 @@ export function applyUndo(result: EntryUndoResult) {
   store.setInventory(merge(store.inventory, result.inventory));
   store.setDebts(merge(store.debts, result.debts));
   store.setLoans(merge(store.loans, result.loans));
+  store.setSuppliers(merge(store.suppliers, result.suppliers ?? []));
 }
 
 /** Undo one saved transaction from the records list. */

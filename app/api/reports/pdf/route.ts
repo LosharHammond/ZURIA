@@ -108,6 +108,7 @@ export async function GET(req: NextRequest) {
   });
 
   const txns = allTxns.filter((t) => {
+    if (t.deleted) return false; // undone entries never count
     const dateStr = t.createdAt.slice(0, reportType === "monthly" ? 7 : 10);
     return reportType === "monthly" ? dateStr >= startDate.slice(0, 7) : dateStr >= startDate;
   });

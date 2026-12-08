@@ -15,10 +15,11 @@
 import { createHash } from "node:crypto";
 import type { Firestore, Transaction as FirestoreTx } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase/admin";
+import { toIso } from "@/lib/to-iso";
 import { collections } from "@/lib/firebase/collections";
-import type { Business, Debt, InventoryItem, Loan, Transaction } from "@/types/domain";
+import type { Business, Debt, InventoryItem, Loan, Supplier, Transaction } from "@/types/domain";
 import {
-  LedgerError, applyEntry, isDebtType, isInventoryType, isLoanType, loanDirection, normalizeName,
+  LedgerError, applyEntry, isDebtType, isInventoryType, isLoanType, isSupplierType, loanDirection, normalizeName,
   reverseTransactions, stableId,
   type EntryContext, type EntryEffects, type LedgerAction, type LedgerState, type ReversalEffects,
 } from "./core";
@@ -47,31 +48,35 @@ export function clean<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-async function assertOwner(tx: FirestoreTx, db: Firestore, businessId: string, uid: string): Promise<void> {
+async function assertOwner(tx: FirestoreTx, db: Firestore, businessId: string, uid: string): Promise<Partial<Business>> {
   const business = await tx.get(db.collection(collections.businesses).doc(businessId));
   // Registered businesses store their owner in `ownerId` (types/domain.ts, register route).
-  if (!business.exists || (business.data() as Partial<Business>).ownerId !== uid) {
+  const data = business.data() as Partial<Business> | undefined;
+  if (!business.exists || data?.ownerId !== uid) {
     throw new LedgerError("This business is not available for your account.", "not_owner");
   }
+  return data;
 }
 
-interface Needs { inventory: Set<string>; debts: Set<string>; loans: Set<string> }
+interface Needs { inventory: Set<string>; debts: Set<string>; loans: Set<string>; suppliers: Set<string> }
 
 /** Load the stock, debt and loan records a set of changes could touch. */
 async function loadState(tx: FirestoreTx, db: Firestore, businessId: string, needs: Needs): Promise<LedgerState> {
-  const state: LedgerState = { inventory: new Map(), debts: new Map(), loans: new Map() };
+  const state: LedgerState = { inventory: new Map(), debts: new Map(), loans: new Map(), suppliers: new Map() };
   const byBusiness = (name: string) => tx.get(db.collection(name).where("businessId", "==", businessId).limit(MAX_RECORDS + 1));
-  const [inv, debts, loans] = await Promise.all([
+  const [inv, debts, loans, suppliers] = await Promise.all([
     needs.inventory.size ? byBusiness(collections.inventory) : null,
     needs.debts.size ? byBusiness(collections.debts) : null,
     needs.loans.size ? byBusiness(collections.loans) : null,
+    needs.suppliers.size ? byBusiness(collections.suppliers) : null,
   ]);
-  if ([inv, debts, loans].some((s) => s && s.size > MAX_RECORDS)) {
+  if ([inv, debts, loans, suppliers].some((s) => s && s.size > MAX_RECORDS)) {
     throw new LedgerError("This business has too many records for a combined entry. Please record these actions one at a time.", "too_many_records");
   }
   inv?.docs.forEach((d) => state.inventory.set(d.id, { ...(d.data() as InventoryItem), id: d.id }));
   debts?.docs.forEach((d) => state.debts.set(d.id, { ...(d.data() as Debt), id: d.id }));
   loans?.docs.forEach((d) => state.loans.set(d.id, { ...(d.data() as Loan), id: d.id }));
+  suppliers?.docs.forEach((d) => state.suppliers.set(d.id, { ...(d.data() as Supplier), id: d.id }));
 
   // Also read the deterministic IDs a new record would use. Two concurrent
   // entries creating the same item then conflict and retry instead of
@@ -83,24 +88,27 @@ async function loadState(tx: FirestoreTx, db: Firestore, businessId: string, nee
   needs.inventory.forEach((n) => readId(collections.inventory, stableId("stock", businessId, n), state.inventory));
   needs.debts.forEach((n) => readId(collections.debts, stableId("debt", businessId, n), state.debts));
   needs.loans.forEach((n) => readId(collections.loans, stableId("loan", businessId, n), state.loans));
+  needs.suppliers.forEach((n) => readId(collections.suppliers, stableId("supplier", businessId, n), state.suppliers));
   await Promise.all(reads);
   return state;
 }
 
 function needsFor(items: Array<Pick<Transaction, "type" | "quantity" | "productName" | "customerName">>): Needs {
-  const needs: Needs = { inventory: new Set(), debts: new Set(), loans: new Set() };
+  const needs: Needs = { inventory: new Set(), debts: new Set(), loans: new Set(), suppliers: new Set() };
   for (const t of items) {
-    if (isInventoryType(t.type) && t.quantity && t.productName) needs.inventory.add(normalizeName(t.productName));
+    if (isInventoryType(t.type) && t.quantity !== null && t.productName) needs.inventory.add(normalizeName(t.productName));
+    if (isSupplierType(t.type) && t.customerName) needs.suppliers.add(normalizeName(t.customerName));
     if (isDebtType(t.type) && t.customerName) needs.debts.add(normalizeName(t.customerName));
     if (isLoanType(t.type) && t.customerName) needs.loans.add(`${loanDirection(t.type)}:${normalizeName(t.customerName)}`);
   }
   return needs;
 }
 
-function writeEffects(tx: FirestoreTx, db: Firestore, e: { inventory: InventoryItem[]; debts: Debt[]; loans: Loan[] }) {
+function writeEffects(tx: FirestoreTx, db: Firestore, e: { inventory: InventoryItem[]; debts: Debt[]; loans: Loan[]; suppliers: Supplier[] }) {
   for (const item of e.inventory) tx.set(db.collection(collections.inventory).doc(item.id), clean(item));
   for (const debt of e.debts) tx.set(db.collection(collections.debts).doc(debt.id), clean(debt));
   for (const loan of e.loans) tx.set(db.collection(collections.loans).doc(loan.id), clean(loan));
+  for (const supplier of e.suppliers ?? []) tx.set(db.collection(collections.suppliers).doc(supplier.id), clean(supplier));
 }
 
 const digestOf = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -114,7 +122,7 @@ export async function commitEntry(input: CommitInput, db: Firestore = getAdminDb
 
   return db.runTransaction(async (tx) => {
     const receipt = await tx.get(receiptRef);
-    await assertOwner(tx, db, input.businessId, input.uid);
+    const business = await assertOwner(tx, db, input.businessId, input.uid);
     if (receipt.exists) {
       const data = receipt.data()!;
       if (data.digest !== digest || data.businessId !== input.businessId) {
@@ -125,7 +133,7 @@ export async function commitEntry(input: CommitInput, db: Firestore = getAdminDb
     const state = await loadState(tx, db, input.businessId, needsFor(input.actions));
     const effects = applyEntry(state, input.actions, {
       businessId: input.businessId, uid: input.uid, entryId: key, now,
-      source: "manual", channel: input.channel,
+      source: "manual", channel: input.channel, tax: business.tax ?? null,
     });
     for (const t of effects.transactions) {
       // Stored as a Firestore timestamp like every other transaction.
@@ -155,8 +163,7 @@ function toTransaction(id: string, data: Record<string, unknown>): Transaction {
   const created = data.createdAt as Date | { toDate?: () => Date } | string | undefined;
   return {
     ...(data as unknown as Transaction), id,
-    createdAt: created instanceof Date ? created.toISOString()
-      : typeof created === "object" && created?.toDate ? created.toDate().toISOString() : String(created ?? ""),
+    createdAt: toIso(created),
   };
 }
 
@@ -213,11 +220,11 @@ export async function previewEntry(
 ): Promise<{ ok: true; untrackedProducts: string[] } | { ok: false; message: string }> {
   try {
     const result = await db.runTransaction(async (tx) => {
-      await assertOwner(tx, db, input.businessId, input.uid);
+      const business = await assertOwner(tx, db, input.businessId, input.uid);
       const state = await loadState(tx, db, input.businessId, needsFor(input.actions));
       return applyEntry(state, input.actions, {
         businessId: input.businessId, uid: input.uid, entryId: "preview", now: new Date().toISOString(),
-        source: "manual", channel: input.channel,
+        source: "manual", channel: input.channel, tax: business.tax ?? null,
       });
     }, { readOnly: true });
     return { ok: true, untrackedProducts: result.untrackedProducts };

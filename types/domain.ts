@@ -35,7 +35,13 @@ export type TransactionType =
   | "withdrawal"      // Owner draws money from business → money out
   | "refund_out"      // You refund a customer → money out
   | "refund_in"       // Supplier/bank refunds you → money in
-  | "transfer";       // Move between accounts (neutral, no net cash change)
+  | "transfer"        // Move between accounts (neutral, no net cash change)
+  | "credit_purchase" // Bought goods/services on credit from a supplier → you owe them
+  | "supplier_payment"// You pay a supplier you owe → money out, reduces what you owe
+  | "stock_adjustment"; // Stock damaged, expired, used, missing, found or counted — no money
+
+/** Why stock changed without a sale or purchase. */
+export type StockAdjustmentReason = "damaged" | "expired" | "used" | "missing" | "found" | "counted";
 
 export type PaymentMethod = "cash" | "momo" | "bank" | "unknown";
 
@@ -70,6 +76,7 @@ export const MONEY_OUT_TYPES: TransactionType[] = [
   "loan_repay_out",
   "withdrawal",
   "refund_out",
+  "supplier_payment",
 ];
 
 export const REVENUE_TYPES: TransactionType[] = ["sale", "repayment"];
@@ -97,14 +104,19 @@ export const TRANSACTION_TYPE_LABELS: Record<TransactionType, string> = {
   refund_out: "You gave a refund",
   refund_in: "You got a refund",
   transfer: "Money moved",
+  credit_purchase: "Bought on credit",
+  supplier_payment: "You paid a supplier",
+  stock_adjustment: "Stock adjusted",
 };
 
 // ─── Subscription ─────────────────────────────────────────────────────────────
 
 /**
  * ZURIA Subscription Plans
- *  free       → Starter Ledger  — 15 AI entries/day, 60-day history
- *  growth     → ZURIA Growth    — GHS 25/month, 500 entries/month
+ * Recording entries is unlimited on every plan. Plans limit retrievals:
+ * reports, statements, exports and chat reports.
+ *  free       → Starter Ledger  — 15 retrievals/day
+ *  growth     → ZURIA Growth    — GHS 25/month, 500 retrievals/month
  *  pro        → ZURIA Pro       — GHS 70/month, unlimited
  *  enterprise → ZURIA Enterprise— GHS 200/month, unlimited + multi-branch
  */
@@ -129,6 +141,7 @@ export interface SubscriptionTier {
    * The period is stored in the plan itself so callers don't need to branch.
    */
   limitPeriod: "daily" | "monthly" | null;
+  /** Retrievals (reports, statements, exports) allowed per period; null = unlimited. Entries are never limited. */
   messageLimit: number | null;
   features: string[];
   reports: ("daily" | "weekly" | "monthly" | "full_dashboard")[];
@@ -152,8 +165,8 @@ export const SUBSCRIPTION_TIERS: Record<SubscriptionPlan, SubscriptionTier> = {
       "Weekly SMS-style report",
       "Basic business health score",
       "Low-stock alerts",
-      "15 smart AI entries per day",
-      "60-day transaction history",
+      "Unlimited entries",
+      "15 reports, statements or exports per day",
     ],
     reports: ["daily", "weekly"],
   },
@@ -167,7 +180,10 @@ export const SUBSCRIPTION_TIERS: Record<SubscriptionPlan, SubscriptionTier> = {
     messageLimit: 500,
     features: [
       "Everything in Starter Ledger",
-      "500 AI entries per month",
+      "Unlimited entries",
+      "500 reports, statements or exports per month",
+      "Profit & loss, balance sheet and cash flow",
+      "Suppliers and goods bought on credit",
       "Smart transaction categorization",
       "Auto debt reminders via WhatsApp",
       "AI-generated sales insights in local language",
@@ -195,14 +211,12 @@ export const SUBSCRIPTION_TIERS: Record<SubscriptionPlan, SubscriptionTier> = {
     messageLimit: null,
     features: [
       "Everything in ZURIA Growth",
-      "Unlimited AI entries",
+      "Unlimited entries and reports",
       "AI detects unusual spending patterns",
       "AI cash-flow forecasting",
       "Predictive business health scoring",
       "AI profit leakage detection",
       "AI recommendations engine",
-      "15 staff accounts & employee permissions",
-      "Activity logs & staff sales tracking",
       "Advanced analytics dashboard",
       "Profit trends & peak sales hours",
       "Expense heatmaps",
@@ -240,7 +254,6 @@ export const SUBSCRIPTION_TIERS: Record<SubscriptionPlan, SubscriptionTier> = {
       "Tax estimation & audit logs",
       "Advanced financial exports",
       "Ask AI anything — natural language queries",
-      "Unlimited staff & department roles",
       "Approval systems",
       "POS, MoMo & bank integrations",
       "API access",
@@ -282,6 +295,11 @@ export interface AppUser {
    * Growth→ resets every calendar month (reset key = "YYYY-MM")
    */
   whatsappMessageCount?: number;
+  /** Retrieval usage (reports, statements, exports) — see lib/billing/retrievals.ts. */
+  retrievalDayKey?: string;
+  retrievalDayCount?: number;
+  retrievalMonthKey?: string;
+  retrievalMonthCount?: number;
   /** The period key when the counter was last reset. Format depends on plan:
    *  "YYYY-MM-DD" for free (daily reset) | "YYYY-MM" for growth (monthly reset) */
   whatsappMessageResetKey?: string;
@@ -354,6 +372,34 @@ export interface Business {
   preferredLanguage: PreferredLanguage;
   createdAt: string;
   updatedAt: string;
+  /** Tax settings. Sale amounts are treated as including tax. */
+  tax?: BusinessTaxSettings;
+  /** Shown on receipts and invoices. */
+  phone?: string;
+  taxId?: string;
+}
+
+export interface BusinessTaxSettings {
+  registered: boolean;
+  /** Total rate in percent, e.g. 20 for Ghana VAT 15% + NHIL 2.5% + GETFund 2.5% (from 2026). */
+  ratePercent: number;
+  label: string;
+  updatedAt: string;
+}
+
+/** Money the business owes a supplier for goods or services bought on credit. */
+export interface Supplier {
+  id: string;
+  businessId: string;
+  supplierName: string;
+  originalAmount: number;
+  outstandingAmount: number;
+  paymentHistory: Array<{ id: string; transactionId: string; amount: number; createdAt: string }>;
+  status: "open" | "paid";
+  currency: "GHS, Cedis";
+  createdAt: string;
+  lastActivityAt: string;
+  syncStatus: SyncStatus;
 }
 
 // ─── Transaction ──────────────────────────────────────────────────────────────
@@ -389,7 +435,23 @@ export interface Transaction {
     inventoryDelta?: number;
     debtId?: string;
     loanId?: string;
+    supplierId?: string;
+    /** Costed units and value that left (or entered) stock, for exact undo. */
+    costedQuantityDelta?: number;
+    costedValueDelta?: number;
   };
+  /** Stock adjustments only: why the stock changed. */
+  adjustmentReason?: StockAdjustmentReason;
+  /** Signed stock change applied (sales negative). Set by the ledger. */
+  stockDelta?: number;
+  /** Cost of the goods that left stock (sales, credit sales, losses), at average cost. */
+  cogs?: number;
+  /** True when some of the goods had no recorded cost, so profit is incomplete. */
+  cogsIncomplete?: boolean;
+  /** Output tax included in a sale, when the business is tax-registered. */
+  taxAmount?: number;
+  /** Where a "tax" payment is booked: against tax owed, or as a cost. */
+  taxAccount?: "liability" | "expense";
   /** Reversed transactions are kept for history but excluded from totals. */
   deleted?: boolean;
   deletedAt?: string;
@@ -455,6 +517,13 @@ export interface InventoryItem {
   businessId: string;
   productName: string | null;
   quantity: number | null;
+  /** Unit the quantity is counted in (never converted). */
+  unit?: string | null;
+  /** Units whose cost is known, and their total cost — gives the average cost. */
+  costedQuantity?: number;
+  costedValue?: number;
+  /** Owner's usual selling price per unit (display only; never used to fill entries). */
+  sellingPrice?: number | null;
   lowStockThreshold: number;
   currency: "GHS, Cedis";
   updatedAt: string;

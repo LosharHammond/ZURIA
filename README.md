@@ -1,9 +1,12 @@
 # ZURIA
 
-ZURIA helps small businesses in Ghana keep their shop book: stock received,
-sales, expenses, customer debts and loans, written in plain language on the
-web app, Telegram or WhatsApp (Twilio sandbox). Every entry is shown to the
-owner to check before it is saved.
+ZURIA helps small businesses in Ghana keep their books: stock in and out at
+cost, sales, expenses, customer debts, suppliers, loans and tax — written in
+plain language on the web app, Telegram or WhatsApp (Twilio sandbox). Every
+entry is shown to the owner to check before it is saved. From the same
+entries ZURIA produces profit and loss, a balance sheet, cash / mobile money
+/ bank balances, stock value, statements, receipts and CSV exports for an
+accountant. Recording is unlimited on every plan; plans limit reports.
 
 - Next.js 15 (App Router) on Vercel — production: https://zuria.vercel.app
 - Firebase Auth (phone + PIN) and Firestore

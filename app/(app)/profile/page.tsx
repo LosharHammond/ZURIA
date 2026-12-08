@@ -1,5 +1,7 @@
 "use client";
 
+import { TaxSettings } from "@/components/settings/tax-settings";
+
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -125,6 +127,8 @@ export default function ProfilePage() {
           </div>
         </div>
       </GlassCard>
+
+      <TaxSettings />
 
       {/* Personal & Business Info */}
       <GlassCard>

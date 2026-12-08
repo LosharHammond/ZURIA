@@ -10,6 +10,7 @@ export const KIND_LABEL: Record<TransactionType, string> = {
   borrow_in: "You borrowed", borrow_out: "You lent", loan_repay_out: "Loan repaid",
   loan_collect_in: "Loan collected", investment: "Money put in", withdrawal: "Money taken out",
   refund_out: "Refund given", refund_in: "Refund received", transfer: "Money moved",
+  credit_purchase: "Bought on credit", supplier_payment: "Paid supplier", stock_adjustment: "Stock change",
 };
 
 export type MoneyDirection = "in" | "out" | "none";

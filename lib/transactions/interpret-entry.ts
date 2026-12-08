@@ -18,7 +18,7 @@ Return JSON only, matching the schema.
 
 kind:
 - "record": the message describes business activity to record (sales, stock received, expenses, debts, repayments, loans…), or answers a question about such an entry.
-- "query": the owner asks to see records. query = summary (today/balance/profit), debts (who owes me), loans, stock, weekly_report, monthly_report, full_dashboard, referral.
+- "query": the owner asks to see records. query = summary (today's money in and out), profit (profit and loss this month), balance_sheet (what the business owns and owes), accounts (cash / mobile money / bank balances), debts (customers who owe), suppliers (suppliers the owner owes), loans, stock (stock levels and value), weekly_report, monthly_report, full_dashboard, referral.
 - "command": help, subscribe (plans/upgrade/pricing), undo (remove or correct the last entry), cancel (drop the entry being prepared), confirm (yes, save it), lock (log out).
 - "chat": greetings, thanks, or business questions. Put a short, warm, plain-English answer in "reply" (max 3 sentences). Never claim anything was recorded or saved and never state balances or figures.
 For query/command/chat: clauses, actions and questions are empty arrays.
@@ -31,11 +31,13 @@ For "record":
    - amount = total money; unitPrice = money per unit ("at GH₵20 each", "1 is 15 cedis"). Do not multiply; code does that.
    - "sold 34 soap" → quantity 34, unit pieces, amount null (ask the total). Never use a count as money, whatever its size.
    - "sold soap for GH₵34" → amount 34, quantity null. "sold 3 soap at GH₵20 each" → quantity 3, unit pieces, unitPrice 20, amount null.
-   - "I received 234 gari" / "add 45 oil to the inventory" → stock_purchase, quantity 234/45, unit null, amount null. Stock received with no stated cost has amount null; do not invent a cost or expense.
+   - "I received 234 gari" / "add 45 oil to the inventory" → stock_purchase, quantity 234/45, unit null, amount null. Stock received with no stated cost has amount null; do not invent a cost or expense. If an answer line says the owner doesn't know the cost or wants to skip it, set costSkipped true; otherwise costSkipped is false.
    - Never invent prices, units, quantities, names or currency. Use null when not written.
    - currency: the currency written ("GHS", "cedis", "USD", "dollars"…) or null.
-4. Types: sale; stock_purchase (goods received or bought for stock); expense; cost (rent, bills); salary; tax; debt (a customer owes the owner for goods/services); repayment (customer pays back a debt); borrow_in (owner borrowed money); borrow_out (owner lent money, e.g. "I loan 14 cedis to Stephen"); loan_repay_out (owner repays a loan); loan_collect_in (owner collects money lent); investment; withdrawal; refund_out; refund_in; transfer.
-5. customerName: the person named for debts, repayments and loans, as written.
+4. Types: sale; stock_purchase (goods received or bought for stock and paid for, or received with no payment stated); credit_purchase (goods or services bought on credit — the owner now owes a supplier, e.g. "took 20 bags rice on credit from Kofi for 6000"); supplier_payment (owner pays a supplier they owe); stock_adjustment (stock damaged, expired, used in the shop, missing/stolen, found, or a new count — no money); expense; cost (rent, bills, utilities); salary; tax (tax or levy paid); debt (a customer took goods/services on credit and owes the owner); repayment (customer pays back a debt); borrow_in (owner borrowed money); borrow_out (owner lent money, e.g. "I loan 14 cedis to Stephen"); loan_repay_out (owner repays a loan); loan_collect_in (owner collects money lent); investment (owner puts money into the business, including starting cash); withdrawal (owner takes money out for personal use); refund_out; refund_in; transfer.
+   adjustment: for stock_adjustment only — damaged, expired, used, missing, found, or counted ("I counted 18 bags rice" → counted, quantity 18). Otherwise null.
+5. customerName: the person named for debts, repayments and loans, or the supplier for credit_purchase and supplier_payment, as written.
+   paymentMethod: momo, bank or cash only when written ("by momo", "bank transfer", "cash"); otherwise unknown.
 6. If something is ambiguous (for example "pay a change of 32 to Gloria" — change from a sale? money owed? a loan?), mark the clause "unclear", do not create an action for it, and add a short question.
 7. questions: short, friendly questions for anything missing or ambiguous. action = the action index it concerns, or null.
 8. If the input has several lines, the first line is the original message and later lines are the owner's answers to your earlier questions. Produce the complete updated proposal using all lines.

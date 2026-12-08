@@ -11,6 +11,7 @@ import {
 import { fetchDebts } from "@/lib/services/debt-service";
 import { fetchInventory } from "@/lib/services/inventory-service";
 import { fetchLoans } from "@/lib/services/loan-service";
+import { fetchSuppliers } from "@/lib/services/supplier-service";
 import { fetchTransactions } from "@/lib/services/transaction-service";
 import { useAppStore } from "@/stores/app-store";
 
@@ -35,6 +36,8 @@ export function useBusinessData() {
   const setTransactions = useAppStore((s) => s.setTransactions);
   const setDebts = useAppStore((s) => s.setDebts);
   const setLoans = useAppStore((s) => s.setLoans);
+  const setSuppliers = useAppStore((s) => s.setSuppliers);
+  const suppliers = useAppStore((s) => s.suppliers);
   const setInventory = useAppStore((s) => s.setInventory);
   const setNotifications = useAppStore((s) => s.setNotifications);
   const setLoading = useAppStore((s) => s.setLoading);
@@ -58,11 +61,12 @@ export function useBusinessData() {
     setLoading(true);
     setError(null);
     try {
-      const [txns, dbts, invt, lns] = await Promise.all([
+      const [txns, dbts, invt, lns, sups] = await Promise.all([
         fetchTransactions(business.id),
         fetchDebts(business.id),
         fetchInventory(business.id),
         fetchLoans(business.id),
+        fetchSuppliers(business.id),
       ]);
       // Mark Firestore data updates as non-urgent transitions.
       // React will keep the UI responsive during these batched state updates
@@ -73,6 +77,7 @@ export function useBusinessData() {
         setDebts(dbts);
         setInventory(invt);
         setLoans(lns);
+        setSuppliers(sups);
         setNotifications(generateNotifications({
           businessId: business.id,
           transactions: txns,
@@ -90,7 +95,7 @@ export function useBusinessData() {
       setLoading(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [business?.id, setDebts, setInventory, setLoading, setLoans, setNotifications, setTransactions]);
+  }, [business?.id, setDebts, setInventory, setLoading, setLoans, setNotifications, setTransactions, setSuppliers]);
   // NOTE: `transactions` intentionally omitted from deps — it changes after
   // every fetch and would create an infinite loop. The staleness check reads
   // `transactions.length` from closure; the ref capture is safe because the
@@ -157,6 +162,7 @@ export function useBusinessData() {
     transactions,
     debts,
     loans,
+    suppliers,
     inventory,
     notifications,
     loading,

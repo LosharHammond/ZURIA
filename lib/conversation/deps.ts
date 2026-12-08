@@ -5,7 +5,8 @@
 
 import { commitEntry, previewEntry, reverseEntry } from "@/lib/ledger/firestore";
 import { interpretMessage } from "@/lib/transactions/interpret-entry";
-import { getAndMaybeResetMessageCount, getTodayTransactions, incrementMessageCount } from "@/lib/whatsapp/session";
+import { getTodayTransactions } from "@/lib/whatsapp/session";
+import { consumeRetrieval } from "@/lib/billing/retrievals";
 import { parsePaymentClaim, recordPaymentClaim, subscriptionLinks } from "./billing";
 import { runQuery } from "./queries";
 import { firestoreStateStore } from "./store";
@@ -29,7 +30,7 @@ export function productionDeps(lock: TurnDeps["lock"]): TurnDeps {
       return recordPaymentClaim(claim.plan, input.user.id, input.user.ownerName, input.user.phoneNumber, input.business.name, claim.annual, input.plan, channelName(input));
     },
     todayTransactions: getTodayTransactions,
-    usage: { count: getAndMaybeResetMessageCount, increment: incrementMessageCount },
+    retrieve: (user, plan) => consumeRetrieval(user.id, plan),
     lock,
   };
 }

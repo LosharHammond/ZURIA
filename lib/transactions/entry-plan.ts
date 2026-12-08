@@ -17,9 +17,15 @@ export const TRANSACTION_TYPES = [
   "sale", "expense", "debt", "repayment", "stock_purchase", "cost", "salary", "tax",
   "borrow_in", "borrow_out", "loan_repay_out", "loan_collect_in", "investment",
   "withdrawal", "refund_out", "refund_in", "transfer",
+  "credit_purchase", "supplier_payment", "stock_adjustment",
 ] as const satisfies readonly TransactionType[];
 
-export const QUERY_KINDS = ["summary", "debts", "loans", "stock", "weekly_report", "monthly_report", "full_dashboard", "referral"] as const;
+export const ADJUSTMENTS = ["damaged", "expired", "used", "missing", "found", "counted"] as const;
+
+export const QUERY_KINDS = [
+  "summary", "debts", "loans", "stock", "weekly_report", "monthly_report", "full_dashboard", "referral",
+  "profit", "balance_sheet", "accounts", "suppliers",
+] as const;
 export const COMMANDS = ["help", "subscribe", "undo", "cancel", "confirm", "lock"] as const;
 export type QueryKind = (typeof QUERY_KINDS)[number];
 export type Command = (typeof COMMANDS)[number];
@@ -30,7 +36,7 @@ const name = z.string().trim().min(1).max(120);
 export const planActionSchema = z.object({
   type: z.enum(TRANSACTION_TYPES),
   clauses: z.array(z.number().int().min(0).max(39)).min(1).max(6),
-  quantity: positive.nullable(),
+  quantity: z.number().finite().min(0).max(1_000_000_000).nullable(),
   unit: z.string().trim().min(1).max(40).nullable(),
   productName: name.nullable(),
   unitPrice: positive.nullable(),
@@ -38,6 +44,8 @@ export const planActionSchema = z.object({
   currency: z.string().trim().min(1).max(20).nullable(),
   customerName: name.nullable(),
   paymentMethod: z.enum(["cash", "momo", "bank", "unknown"]),
+  adjustment: z.enum(ADJUSTMENTS).nullable(),
+  costSkipped: z.boolean(),
 }).strict();
 
 export const planSchema = z.object({
@@ -83,7 +91,7 @@ export const planJsonSchema = {
       type: "array",
       items: {
         type: "object", additionalProperties: false,
-        required: ["type", "clauses", "quantity", "unit", "productName", "unitPrice", "amount", "currency", "customerName", "paymentMethod"],
+        required: ["type", "clauses", "quantity", "unit", "productName", "unitPrice", "amount", "currency", "customerName", "paymentMethod", "adjustment", "costSkipped"],
         properties: {
           type: { type: "string", enum: [...TRANSACTION_TYPES] },
           clauses: { type: "array", items: { type: "integer" } },
@@ -95,6 +103,8 @@ export const planJsonSchema = {
           currency: { type: ["string", "null"] },
           customerName: { type: ["string", "null"] },
           paymentMethod: { type: "string", enum: ["cash", "momo", "bank", "unknown"] },
+          adjustment: { type: ["string", "null"], enum: [...ADJUSTMENTS, null] },
+          costSkipped: { type: "boolean" },
         },
       },
     },
@@ -110,7 +120,7 @@ export const planJsonSchema = {
 
 // ─── Reviewed output ──────────────────────────────────────────────────────────
 
-export type QuestionField = "amount" | "quantity" | "unit" | "product" | "person" | "currency" | "meaning" | "stock";
+export type QuestionField = "amount" | "cost" | "quantity" | "unit" | "product" | "person" | "currency" | "meaning" | "stock";
 
 export interface ReviewQuestion {
   /** Index into `actions`, or null for the whole message. */
@@ -133,6 +143,9 @@ export interface ReviewedAction {
   amount: number | null;
   customerName: string | null;
   paymentMethod: PaymentMethodValue;
+  adjustmentReason: (typeof ADJUSTMENTS)[number] | null;
+  /** Stock received and the owner chose not to give its cost. */
+  costSkipped: boolean;
 }
 type PaymentMethodValue = "cash" | "momo" | "bank" | "unknown";
 
@@ -246,8 +259,13 @@ export function inventoryName(productName: string | null, unit: string | null, q
   return u === "pieces" ? base : `${base} (${u})`;
 }
 
-const needsMoney = (t: TransactionType) => t !== "stock_purchase";
-const needsPerson = (t: TransactionType) => ["debt", "repayment", "borrow_in", "borrow_out", "loan_repay_out", "loan_collect_in"].includes(t);
+const needsMoney = (t: TransactionType) => t !== "stock_purchase" && t !== "stock_adjustment";
+const needsPerson = (t: TransactionType) => ["debt", "repayment", "borrow_in", "borrow_out", "loan_repay_out", "loan_collect_in", "credit_purchase", "supplier_payment"].includes(t);
+const isSupplier = (t: TransactionType) => t === "credit_purchase" || t === "supplier_payment";
+/** The owner's own words for "I don't know the cost" in an answer line. */
+const SKIP_WORDS = /\b(?:skip|don'?t know|do not know|dunno|no idea|not sure|unknown|later|no cost|free|gift|i no know)\b/i;
+const MOMO_WORDS = /\b(?:momo|mobile\s*money|mtn|telecel|vodafone|airteltigo|at\s*money|e-?cash)\b/i;
+const BANK_WORDS = /\b(?:bank|transfer|card|pos|cheque|check)\b/i;
 const label = (a: { productName: string | null; customerName: string | null; sourceText: string }) =>
   a.productName ?? a.customerName ?? `"${a.sourceText}"`;
 
@@ -318,8 +336,9 @@ export function reviewPlan(text: string, plan: EntryPlan): EntryReview {
     const available = (v: number) => tokens.filter((t) => same(t.value, v)).length;
 
     let quantity = a.quantity;
-    let unitPrice = a.unitPrice;
-    let amount = a.amount;
+    // Stock adjustments never move money, whatever was proposed.
+    let unitPrice = a.type === "stock_adjustment" ? null : a.unitPrice;
+    let amount = a.type === "stock_adjustment" ? null : a.amount;
     let unit = a.unit ? canonicalUnit(a.unit) : null;
     const product = a.productName?.trim() || null;
     const person = a.customerName?.trim() || null;
@@ -404,9 +423,27 @@ export function reviewPlan(text: string, plan: EntryPlan): EntryReview {
     if (quantity !== null && !product) ask(index, "product", `Which product are the ${quantity} for?`);
     if (needsPerson(a.type)) {
       if (!person || !sources.some((s) => textMentions(s, person))) {
-        ask(index, "person", `Who is the person for "${sourceText}"?`);
+        ask(index, "person", isSupplier(a.type) ? `Which supplier is "${sourceText}" with?` : `Who is the person for "${sourceText}"?`);
       }
     }
+
+    // 7b. Stock adjustments need a product, a count and a reason; no money.
+    const adjustment = a.type === "stock_adjustment" ? a.adjustment : null;
+    if (a.type === "stock_adjustment") {
+      amount = null; unitPrice = null;
+      if (!adjustment) ask(index, "meaning", `Was the ${product ?? "stock"} damaged, expired, used, missing, found — or is ${quantity ?? "this"} your new count?`);
+      if (quantity === null) ask(index, "quantity", `How many ${product ?? "items"}?`);
+    }
+    if (quantity === 0 && adjustment !== "counted") {
+      quantity = null;
+      ask(index, "quantity", `How many ${product ?? "items"} was that?`);
+    }
+
+    // 7c. Payment method must be written (momo, bank); otherwise it is cash.
+    let paymentMethod = a.paymentMethod;
+    if (paymentMethod === "momo" && !sources.some((s) => MOMO_WORDS.test(s))) paymentMethod = "unknown";
+    if (paymentMethod === "bank" && !sources.some((s) => BANK_WORDS.test(s))) paymentMethod = "unknown";
+    if (paymentMethod === "cash" && !sources.some((s) => /\bcash\b/i.test(s))) paymentMethod = "unknown";
 
     // 8. Required money.
     if (needsMoney(a.type) && amount === null && !questions.some((q) => q.action === index && (q.field === "amount" || q.field === "currency"))) {
@@ -416,6 +453,14 @@ export function reviewPlan(text: string, plan: EntryPlan): EntryReview {
     }
     if (a.type === "stock_purchase" && quantity === null && amount === null && !questions.some((q) => q.action === index)) {
       ask(index, "quantity", `How much ${product ?? "stock"} came in, and in what unit?`);
+    }
+    // Stock received: ask the cost so profit can be worked out; the owner may skip.
+    // A skip only counts when the owner's own answer says so.
+    const costSkipped = a.type === "stock_purchase" && a.costSkipped && amount === null
+      && parts.some((p) => p.line > 0 && SKIP_WORDS.test(p.text));
+    if (a.type === "stock_purchase" && amount === null && quantity !== null && !costSkipped
+      && !questions.some((q) => q.action === index && (q.field === "amount" || q.field === "currency"))) {
+      ask(index, "cost", `What did the ${quantity}${unit && unit !== "pieces" ? ` ${unit}` : ""} ${product ?? "stock"} cost in total? Say "skip" if you don't know — profit will show as incomplete.`);
     }
 
     // 9. "Change" can be change owed from a sale, a payment, or a loan.
@@ -427,7 +472,8 @@ export function reviewPlan(text: string, plan: EntryPlan): EntryReview {
     actions.push({
       type: a.type, sourceText, quantity, unit, productName: product,
       inventoryName: inventoryName(product, unit, quantity),
-      unitPrice, amount, customerName: person, paymentMethod: a.paymentMethod,
+      unitPrice, amount, customerName: person, paymentMethod,
+      adjustmentReason: adjustment, costSkipped,
     });
   });
 
@@ -465,6 +511,7 @@ export function toLedgerActions(review: EntryReview): LedgerAction[] {
     productName: a.inventoryName,
     customerName: a.customerName,
     paymentMethod: a.paymentMethod,
+    adjustmentReason: a.adjustmentReason,
   }));
 }
 

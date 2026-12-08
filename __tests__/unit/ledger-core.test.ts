@@ -17,7 +17,7 @@ const item = (id: string, productName: string, quantity: number): InventoryItem 
   id, businessId: "shop", productName, quantity, lowStockThreshold: 5, currency: "GHS, Cedis",
   createdAt: ctx.now, updatedAt: ctx.now, syncStatus: "synced",
 });
-const empty = (): LedgerState => ({ inventory: new Map(), debts: new Map(), loans: new Map() });
+const empty = (): LedgerState => ({ inventory: new Map(), debts: new Map(), loans: new Map(), suppliers: new Map() });
 const withStock = (...items: InventoryItem[]): LedgerState => ({ ...empty(), inventory: new Map(items.map((i) => [i.id, i])) });
 
 describe("applyEntry", () => {
@@ -132,7 +132,7 @@ describe("reverseTransactions", () => {
   it("matches legacy rows (no recorded effects) by name", () => {
     const legacyDebt: Debt = { id: "d1", businessId: "shop", customerName: "ama", originalAmount: 30, outstandingAmount: 30, repaymentHistory: [], status: "open", currency: "GHS, Cedis", createdAt: ctx.now, lastActivityAt: ctx.now, syncStatus: "synced" };
     const legacyLoan: Loan = { id: "l1", businessId: "shop", direction: "taken", counterpartyName: "Bank", originalAmount: 100, outstandingAmount: 100, repaymentHistory: [], status: "open", currency: "GHS, Cedis", notes: "", createdAt: ctx.now, lastActivityAt: ctx.now, syncStatus: "synced" };
-    const state: LedgerState = { inventory: new Map(), debts: new Map([["d1", legacyDebt]]), loans: new Map([["l1", legacyLoan]]) };
+    const state: LedgerState = { inventory: new Map(), debts: new Map([["d1", legacyDebt]]), loans: new Map([["l1", legacyLoan]]), suppliers: new Map() };
     const base = { businessId: "shop", userId: "owner", quantity: null, productName: null, customerNameNormalized: null, category: "General", paymentMethod: "unknown" as const, currency: "GHS, Cedis" as const, notes: "", rawText: "", confidence: 1, createdAt: ctx.now, syncStatus: "synced" as const, source: "manual" as const };
     const out = reverseTransactions(state, [
       { ...base, id: "t1", type: "debt", amount: 30, customerName: "Ama" },
@@ -140,5 +140,26 @@ describe("reverseTransactions", () => {
     ], { businessId: "shop", now: ctx.now, reversalId: "r", reason: "user_undo" });
     expect(out.debts[0].outstandingAmount).toBe(0);
     expect(out.loans[0]).toMatchObject({ outstandingAmount: 0, status: "settled" });
+  });
+});
+
+describe("reversal of costed stock and suppliers", () => {
+  it("restores the cost base when a sale is undone", () => {
+    const bought = applyEntry(empty(), [action({ type: "stock_purchase", quantity: 10, unit: "bags", productName: "rice (bags)", amount: 3000 })], ctx);
+    const s1 = withStock(bought.inventory[0]);
+    const sold = applyEntry(s1, [action({ quantity: 4, unit: "bags", productName: "rice (bags)", amount: 1600 })], { ...ctx, entryId: "e2" });
+    expect(sold.transactions[0].cogs).toBe(1200);
+    const undone = reverseTransactions(withStock(sold.inventory[0]), sold.transactions, { businessId: "shop", now: ctx.now, reversalId: "r", reason: "user_undo" });
+    expect(undone.inventory[0]).toMatchObject({ quantity: 10, costedQuantity: 10, costedValue: 3000 });
+  });
+
+  it("undoes a credit purchase only after its payments are undone", () => {
+    const bought = applyEntry(empty(), [action({ type: "credit_purchase", amount: 200, customerName: "Kofi" })], ctx);
+    const s1: LedgerState = { ...empty(), suppliers: new Map([[bought.suppliers[0].id, bought.suppliers[0]]]) };
+    const paid = applyEntry(s1, [action({ type: "supplier_payment", amount: 50, customerName: "Kofi" })], { ...ctx, entryId: "e2", now: "2026-12-07T11:00:00.000Z" });
+    const s2: LedgerState = { ...empty(), suppliers: new Map([[paid.suppliers[0].id, paid.suppliers[0]]]) };
+    expect(() => reverseTransactions(s2, bought.transactions, { businessId: "shop", now: ctx.now, reversalId: "r", reason: "user_undo" })).toThrow(/already paid/);
+    const both = reverseTransactions(s2, [...bought.transactions, ...paid.transactions], { businessId: "shop", now: ctx.now, reversalId: "r", reason: "user_undo" });
+    expect(both.suppliers[0]).toMatchObject({ outstandingAmount: 0, originalAmount: 0, paymentHistory: [] });
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import type { AppUser, Business, Debt, InventoryItem, Loan, SmartNotification, SubscriptionPlan, Transaction } from "@/types/domain";
+import type { AppUser, Business, Debt, InventoryItem, Loan, SmartNotification, Supplier, SubscriptionPlan, Transaction } from "@/types/domain";
 
 interface AppState {
   user?: AppUser;
@@ -9,6 +9,7 @@ interface AppState {
   transactions: Transaction[];
   debts: Debt[];
   loans: Loan[];
+  suppliers: Supplier[];
   inventory: InventoryItem[];
   notifications: SmartNotification[];
   offline: boolean;
@@ -20,6 +21,7 @@ interface AppState {
   removeTransaction: (id: string) => void;
   setDebts: (debts: Debt[]) => void;
   setLoans: (loans: Loan[]) => void;
+  setSuppliers: (suppliers: Supplier[]) => void;
   setInventory: (inventory: InventoryItem[]) => void;
   setNotifications: (notifications: SmartNotification[]) => void;
   setOffline: (offline: boolean) => void;
@@ -37,6 +39,7 @@ export const useAppStore = create<AppState>((set) => ({
   transactions: [],
   debts: [],
   loans: [],
+  suppliers: [],
   inventory: [],
   notifications: [],
   offline: false,
@@ -48,6 +51,7 @@ export const useAppStore = create<AppState>((set) => ({
   removeTransaction: (id) => set((state) => ({ transactions: state.transactions.filter((t) => t.id !== id) })),
   setDebts: (debts) => set({ debts }),
   setLoans: (loans) => set({ loans }),
+  setSuppliers: (suppliers) => set({ suppliers }),
   setInventory: (inventory) => set({ inventory }),
   setNotifications: (notifications) => set({ notifications }),
   setOffline: (offline) => set({ offline }),
@@ -72,6 +76,7 @@ export const useAppStore = create<AppState>((set) => ({
       transactions: [],
       debts: [],
       loans: [],
+  suppliers: [],
       inventory: [],
       notifications: [],
       loading: false,

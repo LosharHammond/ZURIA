@@ -8,14 +8,16 @@ import { collections } from "@/lib/firebase/collections";
 import { APP_URL } from "@/lib/config";
 import {
   fmtDebts, fmtEndOfDayReport, fmtFullDashboard, fmtLoans, fmtMonthlyReport,
-  fmtReferralStatus, fmtStock, fmtWeeklyReport,
+  fmtReferralStatus, fmtWeeklyReport,
 } from "@/lib/whatsapp/formatter";
 import {
-  getAllTransactions, getInventory, getLoans, getMonthTransactions, getOpenDebts,
+  getAllTransactions, getLoans, getMonthTransactions, getOpenDebts,
   getTodayAndYesterdayTransactions, getWeekTransactions,
 } from "@/lib/whatsapp/session";
 import type { AppUser, Business, BusinessCategory, Debt, SubscriptionPlan } from "@/types/domain";
 import type { QueryKind } from "@/lib/transactions/entry-plan";
+import { loadBooks } from "@/lib/accounting/data";
+import { fmtAccounts, fmtBalanceSheet, fmtProfit, fmtStockValue, fmtSuppliers } from "./books-format";
 
 export function summariseDebts(debts: Debt[]) {
   const DAY_MS = 86_400_000;
@@ -88,7 +90,15 @@ export async function runQuery(kind: QueryKind, ctx: QueryContext): Promise<stri
     case "loans":
       return fmtLoans(await getLoans(businessId), businessName);
     case "stock":
-      return fmtStock(await getInventory(businessId), businessName);
+      return fmtStockValue(await loadBooks(business));
+    case "profit":
+      return fmtProfit(await loadBooks(business));
+    case "balance_sheet":
+      return fmtBalanceSheet(await loadBooks(business));
+    case "accounts":
+      return fmtAccounts(await loadBooks(business));
+    case "suppliers":
+      return fmtSuppliers(await loadBooks(business));
     case "referral": {
       const pending = await getAdminDb().collection(collections.withdrawals)
         .where("userId", "==", user.id)

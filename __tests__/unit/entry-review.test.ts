@@ -11,7 +11,7 @@ import {
 type Clause = EntryPlan["clauses"][number];
 const act = (a: Partial<PlanAction> & Pick<PlanAction, "type" | "clauses">): PlanAction => ({
   quantity: null, unit: null, productName: null, unitPrice: null, amount: null,
-  currency: null, customerName: null, paymentMethod: "unknown", ...a,
+  currency: null, customerName: null, paymentMethod: "unknown", adjustment: null, costSkipped: false, ...a,
 });
 const record = (clauses: Array<string | Clause>, actions: PlanAction[], questions: EntryPlan["questions"] = []): EntryPlan =>
   planSchema.parse({
@@ -78,17 +78,27 @@ describe("the reported three-action message", () => {
     expect(asked(reviewPlan(text, partial))).toMatch(/didn't follow "today, add 45 oil to the inventory then"/);
   });
 
-  it("is complete once the owner answers with units and a total", () => {
-    const full = draftText(text, ["gari is bags, oil is litres", "soap total was 68 cedis"]);
-    const answered = record(
-      ["I received 234 gari today", "add 45 oil to the inventory", "sold 34 soap", { text: "gari is bags, oil is litres", role: "detail" }, { text: "soap total was 68 cedis", role: "detail" }],
-      [
-        act({ type: "stock_purchase", clauses: [0, 3], quantity: 234, unit: "bags", productName: "gari" }),
-        act({ type: "stock_purchase", clauses: [1, 3], quantity: 45, unit: "litres", productName: "oil" }),
-        act({ type: "sale", clauses: [2, 4], quantity: 34, unit: "pieces", productName: "soap", amount: 68, currency: "cedis" }),
-      ],
-    );
-    const r = reviewPlan(full, answered);
+  it("asks what the stock cost, and is complete once the owner answers or skips", () => {
+    const full = draftText(text, ["gari is bags, oil is litres", "I don't know the costs", "soap total was 68 cedis"]);
+    const clauses = ["I received 234 gari today", "add 45 oil to the inventory", "sold 34 soap",
+      { text: "gari is bags, oil is litres", role: "detail" as const }, { text: "I don't know the costs", role: "detail" as const },
+      { text: "soap total was 68 cedis", role: "detail" as const }];
+    const actions = (skip: boolean, skipClause = true) => [
+      act({ type: "stock_purchase", clauses: skipClause ? [0, 3, 4] : [0, 3], quantity: 234, unit: "bags", productName: "gari", costSkipped: skip }),
+      act({ type: "stock_purchase", clauses: skipClause ? [1, 3, 4] : [1, 3], quantity: 45, unit: "litres", productName: "oil", costSkipped: skip }),
+      act({ type: "sale", clauses: [2, 5], quantity: 34, unit: "pieces", productName: "soap", amount: 68, currency: "cedis" }),
+    ];
+    // Without a skip, ZURIA asks the cost of each delivery.
+    const asking = reviewPlan(full, record(clauses, actions(false)));
+    expect(asking.questions.filter((q) => q.field === "cost").map((q) => q.action)).toEqual([0, 1]);
+    // A skip claimed by the model without the owner's words doesn't count.
+    const ungrounded = reviewPlan(full, record(clauses.filter((_, i) => i !== 4).map((c) => c), [
+      act({ type: "stock_purchase", clauses: [0, 3], quantity: 234, unit: "bags", productName: "gari", costSkipped: true }),
+      act({ type: "stock_purchase", clauses: [1, 3], quantity: 45, unit: "litres", productName: "oil", costSkipped: true }),
+      act({ type: "sale", clauses: [2, 4], quantity: 34, unit: "pieces", productName: "soap", amount: 68, currency: "cedis" }),
+    ]));
+    expect(ungrounded.ready).toBe(false);
+    const r = reviewPlan(full, record(clauses, actions(true)));
     expect(r.questions).toEqual([]);
     expect(r.ready).toBe(true);
     expect(toLedgerActions(r).map((a) => [a.type, a.productName, a.quantity, a.amount])).toEqual([
@@ -149,11 +159,38 @@ describe("quantities and money", () => {
     expect(r.ready).toBe(false);
   });
 
-  it("does not invent a cost for stock received", () => {
+  it("does not invent a cost for stock received; asks, and accepts the owner's skip", () => {
     const text = "received 10 crates eggs";
-    const r = reviewPlan(text, record([text], [act({ type: "stock_purchase", clauses: [0], quantity: 10, unit: "crates", productName: "eggs" })]));
+    const asked = reviewPlan(text, record([text], [act({ type: "stock_purchase", clauses: [0], quantity: 10, unit: "crates", productName: "eggs" })]));
+    expect(asked.questions).toEqual([expect.objectContaining({ field: "cost", text: expect.stringMatching(/cost in total.*skip/) })]);
+    const skipped = draftText(text, ["skip"]);
+    const r = reviewPlan(skipped, record([text, { text: "skip", role: "detail" }], [act({ type: "stock_purchase", clauses: [0, 1], quantity: 10, unit: "crates", productName: "eggs", costSkipped: true })]));
     expect(r.ready).toBe(true);
     expect(toLedgerActions(r)[0]).toMatchObject({ amount: 0, quantity: 10, productName: "eggs (crates)" });
+    const costed = "received 10 crates eggs for 450 cedis";
+    expect(toLedgerActions(reviewPlan(costed, record([costed], [act({ type: "stock_purchase", clauses: [0], quantity: 10, unit: "crates", productName: "eggs", amount: 450 })])))[0]).toMatchObject({ amount: 450 });
+  });
+
+  it("credit purchases need the supplier and the amount owed", () => {
+    const text = "took 20 bags rice on credit from Kofi";
+    const r = reviewPlan(text, record([text], [act({ type: "credit_purchase", clauses: [0], quantity: 20, unit: "bags", productName: "rice", customerName: "Kofi" })]));
+    expect(r.ready).toBe(false);
+    expect(r.questions.map((q) => q.field)).toContain("amount");
+  });
+
+  it("stock adjustments need a reason and never carry money", () => {
+    const text = "2 crates eggs broke";
+    const ok = reviewPlan(text, record([text], [act({ type: "stock_adjustment", clauses: [0], quantity: 2, unit: "crates", productName: "eggs", adjustment: "damaged", amount: 2 })]));
+    expect(ok).toMatchObject({ ready: true, actions: [{ amount: null, adjustmentReason: "damaged", inventoryName: "eggs (crates)" }] });
+    const noReason = reviewPlan(text, record([text], [act({ type: "stock_adjustment", clauses: [0], quantity: 2, unit: "crates", productName: "eggs" })]));
+    expect(noReason.ready).toBe(false);
+  });
+
+  it("keeps a payment method only when it is written", () => {
+    const by = "sold bread for 20 cedis by momo";
+    expect(reviewPlan(by, record([by], [act({ type: "sale", clauses: [0], productName: "bread", amount: 20, paymentMethod: "momo" })])).actions[0].paymentMethod).toBe("momo");
+    const plain = "sold bread for 20 cedis";
+    expect(reviewPlan(plain, record([plain], [act({ type: "sale", clauses: [0], productName: "bread", amount: 20, paymentMethod: "momo" })])).actions[0].paymentMethod).toBe("unknown");
   });
 
   it("does not convert currency silently", () => {
@@ -211,7 +248,7 @@ describe("people, loans and ambiguity", () => {
   });
 
   it("schema rejects invalid numbers before review", () => {
-    for (const quantity of [-1, 0, Infinity, NaN]) {
+    for (const quantity of [-1, Infinity, NaN]) {
       expect(() => record(["x"], [act({ type: "sale", clauses: [0], quantity })])).toThrow();
     }
   });

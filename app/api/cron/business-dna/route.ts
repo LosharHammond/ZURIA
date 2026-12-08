@@ -89,9 +89,9 @@ export async function GET(req: Request) {
             .get(),
         ]);
 
-        const transactions = bTxSnap.docs.map(
-          (d) => d.data() as Transaction,
-        );
+        const transactions = bTxSnap.docs
+          .map((d) => d.data() as Transaction)
+          .filter((t) => !t.deleted); // undone entries never count
         const debts = debtSnap.docs.map((d) => d.data() as Debt);
 
         if (transactions.length === 0) {
