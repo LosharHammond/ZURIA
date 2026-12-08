@@ -3,13 +3,12 @@
  * identity (PIN, session, linking) and then call `handleTurn`; everything
  * after that is identical on both channels and matches the website:
  *
- *   message → Groq interpretation → deterministic review
- *     → questions (draft kept)  → answers merge into the same draft
- *     → review shown            → owner replies YES → atomic save
- *     → undo                    → owner confirms   → atomic reversal
+ *   message → Groq interpretation with shop facts → validation → atomic save
+ *     → one short question only when needed → answer merges into the draft
+ *     → saved receipt → optional undo → atomic reversal
  *
- * Nothing is saved without an explicit YES to a complete review, and a
- * draft with open questions is never partly saved.
+ * Clear messages save immediately. A draft with open questions is never
+ * partly saved; uncertain retries reuse the reserved receipt key.
  */
 
 import { randomUUID } from "node:crypto";

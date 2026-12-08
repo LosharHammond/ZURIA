@@ -1,6 +1,8 @@
 /**
  * POST /api/transactions/entry — the website's record flow.
  *
+ *   mode "record": interprets with trusted shop facts and commits a clear
+ *                  entry immediately. Returns a question only if needed.
  *   mode "review": Groq interprets the draft; deterministic review returns
  *                  actions and any questions. Never writes ledger records.
  *   mode "save":   re-reviews the proposal and commits it atomically with an

@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Website record flow: write → review → answer questions → save → undo.
- * The draft text stays in place through errors and outages; nothing is
- * saved until the owner presses Save on a complete review.
+ * Website record flow: write → Send → automatic save → optional undo.
+ * Only genuinely missing facts need an answer. Failed sends preserve the
+ * draft and reuse their receipt key so a retry cannot post twice.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -67,7 +67,7 @@ export function useTransactionEntry() {
   }, []);
 
   async function call<T>(body: Record<string, unknown>): Promise<T> {
-    if (!navigator.onLine) throw new Error("You're offline. Your entry is still here — connect to review and save it. Nothing was saved.");
+    if (!navigator.onLine) throw new Error("You're offline. Your entry is still here — connect and send it again.");
     if (!firebaseUser || !business?.id) throw new Error("Please sign in again.");
     const token = await firebaseUser.getIdToken();
     const response = await fetch("/api/transactions/entry", {
@@ -82,7 +82,7 @@ export function useTransactionEntry() {
 
   const currentDraft = (extra: string[] = answerLines) => draftText(text, extra);
 
-  /** Review the message (and any answers given so far). */
+  /** Interpret and record the message (and any answers given so far). */
   async function runReview(answerOverride?: string) {
     if (busyRef.current || !text.trim()) return;
     if (text.length > MAX_ENTRY_TEXT) {
