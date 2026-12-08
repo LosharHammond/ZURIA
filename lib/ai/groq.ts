@@ -249,7 +249,7 @@ export async function groqStructured(prompt: string, options: GroqStructuredOpti
       }
     } catch (err: unknown) {
       const status = typeof err === "object" && err !== null && "status" in err ? Number(err.status) : undefined;
-      const sdk = err as { error?: { error?: { code?: string; type?: string; param?: string; message?: string }; code?: string; type?: string; param?: string; message?: string } };
+      const sdk = (typeof err === "object" && err !== null ? err : {}) as { error?: { error?: { code?: string; type?: string; param?: string; message?: string }; code?: string; type?: string; param?: string; message?: string } };
       const detail = sdk.error?.error ?? sdk.error;
       const safeTag = (value: unknown) => typeof value === "string" && /^[a-zA-Z0-9_.-]{1,80}$/.test(value) ? value : undefined;
       logger.warn("Groq structured completion failed", {
