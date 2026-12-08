@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import { LedgerError } from "@/lib/ledger/core";
 import type { CommitResult, ReverseResult } from "@/lib/ledger/firestore";
 import { interpretMessage, failureMessage, type InterpretInput, type InterpretResult } from "@/lib/transactions/interpret-entry";
-import { draftText, reviewPlan, toLedgerActions, type Command, type EntryReview, type QueryKind } from "@/lib/transactions/entry-plan";
+import { draftText, reviewPlan, toLedgerActions, MAX_ENTRY_TEXT, MAX_ENTRY_DRAFT, type Command, type EntryReview, type QueryKind } from "@/lib/transactions/entry-plan";
 import { fmtHelp } from "@/lib/whatsapp/formatter";
 import { retrievalLimitMessage, type RetrievalResult } from "@/lib/billing/retrievals";
 import type { AppUser, Business, SubscriptionPlan, Transaction } from "@/types/domain";
@@ -94,7 +94,8 @@ export function exactCommand(text: string): { command?: Command; query?: QueryKi
 const PENDING_REMINDER = "\n\n_Answer the last question to finish your entry, or send *cancel*._";
 
 export async function handleTurn(input: TurnInput, deps: TurnDeps): Promise<TurnResult> {
-  const text = input.text.trim().slice(0, 1000);
+  const text = input.text.trim();
+  if (text.length > MAX_ENTRY_TEXT) return { reply: "That message is too long. Please send it in smaller parts. Nothing was saved.", outcome: "error" };
   const loaded = await deps.store.load(input.channel, input.key, input.user.id, input.business.id);
   let state: ConversationState = loaded;
   let expectedVersion = loaded.version;
@@ -143,6 +144,7 @@ export async function handleTurn(input: TurnInput, deps: TurnDeps): Promise<Turn
 
   // ── Interpretation ─────────────────────────────────────────────────────────
   const lines = state.draft ? [...state.draft.lines, text] : [text];
+  if (draftText(lines[0], lines.slice(1)).length > MAX_ENTRY_DRAFT) return finish("This entry is too long. Send *cancel*, then send it in smaller parts. Nothing was saved.", "error");
   const context = await deps.loadContext?.(input.business.id) ?? EMPTY_ENTRY_CONTEXT;
   const result = await deps.interpret({
     text: draftText(lines[0], lines.slice(1)),

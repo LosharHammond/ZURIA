@@ -58,6 +58,8 @@ export interface InterpretInput {
 
 const QUICK_PROMPT = `
 FAST RECORDING MODE: the owner is typing quickly at a market stall. Correct obvious typos, dropped letters, shorthand and Pidgin naturally; do not ask them to retype good-enough wording. Preserve their exact original spelling in clauses.
+- Find EVERY event even without punctuation or conjunctions. A new subject or transaction verb starts a separate clause/action. Do not merge a later person's payment into a preceding stock receipt. "paid me" is money IN from that person, never the cost of stock. "I paid" is money OUT. Keep their direction separate.
+- Examples: "slod 3 saop mmo recivd 12 garii amma paid me 20" has THREE events: "slod 3 saop mmo" (sale), "recivd 12 garii" (stock receipt with no cost), "amma paid me 20" (customer repayment). "got 8 rice kofi gave me 40 paid ecg 10" also has THREE events: received stock, customer repayment, electricity expense. Neither customer payment is a stock purchase cost. Split clauses accordingly and cover each once.
 - productMention/personMention: copy the exact written product/person words, including typos. productName/customerName may use an obvious corrected spelling or a uniquely matching name in the trusted business facts. Do not turn an unclear product into a different one.
 - Use the trusted business facts for a uniquely identified product's usual unit and selling price. "slod 3 saop" with soap priced at 5 means a sale of 3 soap, unitPrice 5, amount null; code calculates 15. Ask only when the product or unit is genuinely ambiguous, or a needed price is unknown.
 - Stock received without a cost is still recorded as stock. Set costSkipped true; do not ask for cost. Unknown cost makes profit incomplete, not a zero cost. Never invent a stock cost.
