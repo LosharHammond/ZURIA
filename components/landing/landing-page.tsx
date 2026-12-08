@@ -85,13 +85,13 @@ const features = [
   {
     icon: MessageCircle,
     title: "Chat-native recording",
-    text: 'Type "Received 20 bags of rice, sold 3 bags for 360 cedis" on Telegram, WhatsApp or the web app. ZURIA asks about anything missing and shows you each entry before saving.',
+    text: 'Type "Received 20 bags of rice, sold 3 bags for 360 cedis" on Telegram, WhatsApp or the web app. ZURIA records it and shows a short receipt with Undo.',
     badge: "Core",
   },
   {
     icon: CloudOff,
-    title: "Checked before it's saved",
-    text: "Counts and money are kept apart, so 34 soap never becomes GH₵34. Nothing is saved until you confirm, and you can undo any entry.",
+    title: "Your shop, remembered",
+    text: "ZURIA uses your products, usual prices and past records to fill in the details. Counts and money stay separate. A missing detail only needs a short answer.",
     badge: "Safe",
   },
   {
@@ -152,7 +152,7 @@ const businessTypes = [
 const stats = [
   { value: "17+", label: "Transaction types tracked" },
   { value: "3", label: "Ways to record: web, Telegram, WhatsApp" },
-  { value: "1", label: "Review before anything is saved" },
+  { value: "1", label: "Send to record, with Undo" },
   { value: "< 30s", label: "Time to first record" },
 ];
 
@@ -460,7 +460,7 @@ function HeroSection() {
               className="mt-8 flex flex-wrap gap-4 text-sm text-muted-foreground animate-in fade-in fill-mode-both"
               style={{ animationDelay: "400ms", animationDuration: "600ms" }}
             >
-              {["No credit card needed", "Telegram and WhatsApp", "Check before saving"].map((item) => (
+              {["No credit card needed", "Telegram and WhatsApp", "Quick entries with Undo"].map((item) => (
                 <span key={item} className="flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-primary" />
                   {item}
