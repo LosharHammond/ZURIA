@@ -241,7 +241,14 @@ export async function groqStructured(prompt: string, options: GroqStructuredOpti
       }
     } catch (err: unknown) {
       const status = typeof err === "object" && err !== null && "status" in err ? Number(err.status) : undefined;
-      logger.warn("Groq structured completion failed", { attempt: attempt + 1, latencyMs: Date.now() - startMs, status });
+      const sdk = err as { error?: { error?: { code?: string; type?: string; param?: string; message?: string }; code?: string; type?: string; param?: string; message?: string } };
+      const detail = sdk.error?.error ?? sdk.error;
+      const safeTag = (value: unknown) => typeof value === "string" && /^[a-zA-Z0-9_.-]{1,80}$/.test(value) ? value : undefined;
+      logger.warn("Groq structured completion failed", {
+        attempt: attempt + 1, latencyMs: Date.now() - startMs, status,
+        code: safeTag(detail?.code), type: safeTag(detail?.type), parameter: safeTag(detail?.param),
+        mentionsTokenLimit: /max_completion_tokens|token limit|maximum.*tokens/i.test(detail?.message ?? ""),
+      });
       if (status === 429) return { ok: false, reason: "rate_limited" };
       if (status === 401 || status === 403) return { ok: false, reason: "not_configured" };
       if (status && status >= 400 && status < 500 && status !== 408) return { ok: false, reason: "invalid_output" };
