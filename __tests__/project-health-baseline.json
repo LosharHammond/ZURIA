@@ -1,7 +1,7 @@
 {
   "_comment": "ZURIA project-wide health baseline. Regenerate: npm run project:update-baseline",
   "_note": "Guard rule: TS errors ≤ baseline, ESLint errors ≤ baseline, per-suite passing ≥ baseline.",
-  "generatedAt": "2026-12-07",
+  "generatedAt": "2026-12-08",
   "typeScriptErrors": 0,
   "eslintErrors": 0,
   "suites": {
@@ -59,6 +59,12 @@
       "total": 22,
       "status": "passed"
     },
+    "integration/books-api.test.ts": {
+      "passing": 10,
+      "failing": 0,
+      "total": 10,
+      "status": "passed"
+    },
     "integration/channel-webhooks.test.ts": {
       "passing": 5,
       "failing": 0,
@@ -89,10 +95,16 @@
       "total": 46,
       "status": "passed"
     },
-    "unit/entry-review.test.ts": {
-      "passing": 26,
+    "unit/accounting.test.ts": {
+      "passing": 11,
       "failing": 0,
-      "total": 26,
+      "total": 11,
+      "status": "passed"
+    },
+    "unit/entry-review.test.ts": {
+      "passing": 29,
+      "failing": 0,
+      "total": 29,
       "status": "passed"
     },
     "unit/groq-structured.test.ts": {
@@ -102,13 +114,13 @@
       "status": "passed"
     },
     "unit/ledger-core.test.ts": {
-      "passing": 14,
+      "passing": 16,
       "failing": 0,
-      "total": 14,
+      "total": 16,
       "status": "passed"
     }
   },
-  "totalPassing": 305,
+  "totalPassing": 331,
   "totalFailing": 0,
-  "totalTests": 309
+  "totalTests": 335
 }
